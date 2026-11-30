@@ -3735,9 +3735,9 @@ export default function TrialFOTYPage() {
                   );
                   const photo = item.image || matchedContestant?.image || null;
                   const isTop5 = pollSortBy === "rank" && !isScoreHidden && Number(item.pollRank) <= 5;
-                  const hasVideo = Boolean(item.videoUrl || matchedContestant?.videoUrl);
-                  const itemDescription = item.description || matchedContestant?.description || "";
-                  const itemVideo = item.videoUrl || matchedContestant?.videoUrl || "";
+                  const itemTotalScore = showWarmupTable
+                    ? (item.whatIfScore ?? item.gameTotalScore ?? matchedContestant?.totalScore ?? item.totalScore ?? 0)
+                    : (matchedContestant?.totalScore ?? item.totalScore ?? 0);
                   return (
                     <div
                       key={item.id || item.name || index}
