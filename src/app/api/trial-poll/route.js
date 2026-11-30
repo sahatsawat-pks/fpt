@@ -153,7 +153,7 @@ export async function GET(req) {
     }
   } catch (e) {}
 
-  const isScoreHidden = Boolean(!isAdmin && votingOpen && hideTrialPollScoresDuringVote);
+  const isScoreHidden = Boolean(!isAdmin && hideTrialPollScoresDuringVote);
 
   const pollList = Array.isArray(data) && data.length > 0 ? data : getDefaultPoll();
   const contestants = Array.isArray(trialContestants) ? trialContestants : [];
