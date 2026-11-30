@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, Fragment } from "react";
+import { useState, useEffect, useMemo, useRef, Fragment } from "react";
 import Link from "next/link";
 import TrialNavbar from "./components/TrialNavbar";
 import { useAdminSession } from "@/lib/useAdminSession";
@@ -340,6 +340,11 @@ export default function TrialFOTYPage() {
 
   // View & Filter States
   const [activeTableTab, setActiveTableTab] = useState("standings"); // 'standings' | 'warmup' | 'poll'
+  const userSelectedTabRef = useRef(false);
+  const handleSelectTableTab = (tab) => {
+    userSelectedTabRef.current = true;
+    setActiveTableTab(tab);
+  };
   const [showWarmupTable, setShowWarmupTable] = useState(true);
   const [showPollTable, setShowPollTable] = useState(true);
   const [showTrialContestantsOnHome, setShowTrialContestantsOnHome] = useState(false);
@@ -407,7 +412,7 @@ export default function TrialFOTYPage() {
           try {
             localStorage.setItem("fpt_trial_show_contestants", String(isTrialContestantsMode));
           } catch (e) {}
-          if (isTrialContestantsMode) {
+          if (isTrialContestantsMode && !userSelectedTabRef.current) {
             setActiveTableTab("poll");
             setPollViewMode("cards");
           }
@@ -691,7 +696,7 @@ export default function TrialFOTYPage() {
         active="standings"
         votingOpen={votingOpen}
         onStandingsClick={() => {
-          setActiveTableTab("standings");
+          handleSelectTableTab("standings");
           const el = document.getElementById("leaderboard");
           if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
@@ -932,7 +937,7 @@ export default function TrialFOTYPage() {
               href="#leaderboard"
               onClick={(e) => {
                 e.preventDefault();
-                setActiveTableTab("standings");
+                handleSelectTableTab("standings");
                 const el = document.getElementById("leaderboard");
                 if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
@@ -958,7 +963,7 @@ export default function TrialFOTYPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveTableTab("poll");
+                  handleSelectTableTab("poll");
                   const el = document.getElementById("leaderboard");
                   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
@@ -1055,7 +1060,7 @@ export default function TrialFOTYPage() {
         >
           <button
             type="button"
-            onClick={() => setActiveTableTab("standings")}
+            onClick={() => handleSelectTableTab("standings")}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -1081,7 +1086,7 @@ export default function TrialFOTYPage() {
           {showWarmupTable && (
             <button
               type="button"
-              onClick={() => setActiveTableTab("warmup")}
+              onClick={() => handleSelectTableTab("warmup")}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1108,7 +1113,7 @@ export default function TrialFOTYPage() {
           {canViewPoll && (
             <button
               type="button"
-              onClick={() => setActiveTableTab("poll")}
+              onClick={() => handleSelectTableTab("poll")}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -1378,7 +1383,7 @@ export default function TrialFOTYPage() {
                   {showPollTable && (
                     <button
                       type="button"
-                      onClick={() => setActiveTableTab("poll")}
+                      onClick={() => handleSelectTableTab("poll")}
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
@@ -2431,7 +2436,7 @@ export default function TrialFOTYPage() {
                   {showPollTable && (
                     <button
                       type="button"
-                      onClick={() => setActiveTableTab("poll")}
+                      onClick={() => handleSelectTableTab("poll")}
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
