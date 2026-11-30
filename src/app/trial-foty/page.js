@@ -361,6 +361,49 @@ export default function TrialFOTYPage() {
   const [pollViewMode, setPollViewMode] = useState("cards"); // 'cards' | 'table'
   const [selectedSpotlight, setSelectedSpotlight] = useState(null);
 
+  const openSpotlightModal = (item, matched = null) => {
+    if (!item && !matched) return;
+    const base =
+      matched ||
+      contestants.find(
+        (c) =>
+          (c.id && item?.id && String(c.id) === String(item.id)) ||
+          (c.name && item?.name && c.name.trim() === item.name.trim()) ||
+          (c.nickname && item?.nickname && c.nickname.trim() === item.nickname.trim())
+      );
+    const hasAnyScore = (s) =>
+      Boolean(s && ["3sec", "qa", "jigsaw", "attribute"].some((k) => s[k] !== null && s[k] !== undefined && s[k] !== ""));
+
+    const merged = { ...(base || {}), ...(item || {}) };
+    const photo = item?.image || base?.image || null;
+    const itemDescription = item?.description || base?.description || "";
+    const itemVideo = item?.videoUrl || base?.videoUrl || "";
+    const itemScores = hasAnyScore(item?.gameScores)
+      ? item.gameScores
+      : hasAnyScore(item?.scores)
+      ? item.scores
+      : hasAnyScore(base?.scores)
+      ? base.scores
+      : {};
+    const itemTotalScore =
+      item?.finalWarmupScore ??
+      item?.gameTotalScore ??
+      item?.whatIfScore ??
+      (hasAnyScore(base?.scores) ? base?.totalScore : undefined) ??
+      item?.totalScore ??
+      base?.totalScore ??
+      0;
+
+    setSelectedSpotlight({
+      ...merged,
+      image: photo,
+      description: itemDescription,
+      videoUrl: itemVideo,
+      scores: itemScores,
+      totalScore: itemTotalScore,
+    });
+  };
+
   // Fetch Data from /api/trial and /api/trial-poll
   const fetchData = async (isManual = false) => {
     try {
@@ -2286,7 +2329,7 @@ export default function TrialFOTYPage() {
                       {unplayedContestants.map((item) => (
                         <div
                           key={item.id || item.name}
-                          onClick={() => setSelectedSpotlight(item)}
+                          onClick={() => openSpotlightModal(item)}
                           title="คลิกเพื่อดูข้อมูลผู้เข้าแข่งขัน"
                           style={{
                             display: "flex",
@@ -2881,8 +2924,8 @@ export default function TrialFOTYPage() {
                             )}
                             <div
                               className="table-row-entrance"
-                              onClick={() => setSelectedSpotlight(matchedContestant || { ...item, scores: {}, totalScore: 0 })}
-                              title="คลิกเพื่อดูสถิติเจาะลึก"
+                              onClick={() => openSpotlightModal(item, matchedContestant)}
+                              title="คลิกเพื่อดูข้อมูลผู้เข้าแข่งขัน"
                               style={{
                                 display: "flex",
                                 alignItems: "center",
@@ -3314,7 +3357,7 @@ export default function TrialFOTYPage() {
                       {unplayedWarmupContestants.map((item) => (
                         <div
                           key={item.id || item.name}
-                          onClick={() => setSelectedSpotlight(item)}
+                          onClick={() => openSpotlightModal(item)}
                           title="คลิกเพื่อดูข้อมูลผู้เข้าแข่งขัน"
                           style={{
                             display: "flex",
@@ -3685,23 +3728,10 @@ export default function TrialFOTYPage() {
                   const hasVideo = Boolean(item.videoUrl || matchedContestant?.videoUrl);
                   const itemDescription = item.description || matchedContestant?.description || "";
                   const itemVideo = item.videoUrl || matchedContestant?.videoUrl || "";
-                  const itemScores = item.scores || matchedContestant?.scores || item.gameScores || {};
-                  const itemTotalScore = item.whatIfScore ?? matchedContestant?.totalScore ?? item.totalScore ?? 0;
-
                   return (
                     <div
                       key={item.id || item.name || index}
-                      onClick={() =>
-                        setSelectedSpotlight({
-                          ...(matchedContestant || {}),
-                          ...item,
-                          image: photo,
-                          description: itemDescription,
-                          videoUrl: itemVideo,
-                          scores: itemScores,
-                          totalScore: itemTotalScore,
-                        })
-                      }
+                      onClick={() => openSpotlightModal(item, matchedContestant)}
                       style={{
                         background: "linear-gradient(150deg, rgba(16, 28, 52, 0.85) 0%, rgba(8, 14, 28, 0.95) 100%)",
                         border: isTop5 ? "1.5px solid rgba(255, 215, 0, 0.55)" : "1.5px solid rgba(0, 229, 255, 0.25)",
@@ -3989,8 +4019,8 @@ export default function TrialFOTYPage() {
                       <div
                         key={item.id || item.name || index}
                         className="table-row-entrance"
-                        onClick={() => setSelectedSpotlight(matchedContestant || { ...item, scores: {}, totalScore: 0 })}
-                        title="คลิกเพื่อดูสถิติเจาะลึก"
+                        onClick={() => openSpotlightModal(item, matchedContestant)}
+                        title="คลิกเพื่อดูข้อมูลผู้เข้าแข่งขัน"
                         style={{
                           display: "flex",
                           alignItems: "center",
