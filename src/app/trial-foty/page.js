@@ -378,21 +378,31 @@ export default function TrialFOTYPage() {
     const photo = item?.image || base?.image || null;
     const itemDescription = item?.description || base?.description || "";
     const itemVideo = item?.videoUrl || base?.videoUrl || "";
-    const itemScores = hasAnyScore(item?.gameScores)
-      ? item.gameScores
-      : hasAnyScore(item?.scores)
-      ? item.scores
+    const itemScores = showWarmupTable
+      ? hasAnyScore(item?.gameScores)
+        ? item.gameScores
+        : hasAnyScore(item?.scores)
+        ? item.scores
+        : hasAnyScore(base?.scores)
+        ? base.scores
+        : {}
       : hasAnyScore(base?.scores)
       ? base.scores
+      : hasAnyScore(item?.scores)
+      ? item.scores
       : {};
-    const itemTotalScore =
-      item?.finalWarmupScore ??
-      item?.gameTotalScore ??
-      item?.whatIfScore ??
-      (hasAnyScore(base?.scores) ? base?.totalScore : undefined) ??
-      item?.totalScore ??
-      base?.totalScore ??
-      0;
+    const itemTotalScore = showWarmupTable
+      ? item?.finalWarmupScore ??
+        item?.gameTotalScore ??
+        item?.whatIfScore ??
+        (hasAnyScore(base?.scores) ? base?.totalScore : undefined) ??
+        item?.totalScore ??
+        base?.totalScore ??
+        0
+      : (hasAnyScore(base?.scores) ? base?.totalScore : undefined) ??
+        item?.totalScore ??
+        base?.totalScore ??
+        0;
 
     setSelectedSpotlight({
       ...merged,
@@ -4394,8 +4404,8 @@ export default function TrialFOTYPage() {
                 </div>
               ) : null}
 
-              {/* Scheduled Match Time Banner (if present) */}
-              {selectedSpotlight.warmupSchedule && (
+              {/* Scheduled Match Time Banner (only while warm-up is open) */}
+              {showWarmupTable && selectedSpotlight.warmupSchedule && (
                 <div
                   style={{
                     background: "linear-gradient(90deg, rgba(255, 136, 0, 0.18) 0%, rgba(20, 10, 4, 0.8) 100%)",
@@ -4463,7 +4473,9 @@ export default function TrialFOTYPage() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.65)" }}>คะแนนเก็บโพลล์รวม:</div>
+                  <div style={{ fontSize: "12px", color: "rgba(255, 255, 255, 0.65)" }}>
+                    {showWarmupTable ? "คะแนนเก็บโพลล์รวม:" : "คะแนนรวมรอบแข่งขันจริง:"}
+                  </div>
                   <div style={{ fontSize: "14px", fontWeight: "800", color: "#ffffff" }}>
                     {isScoreHidden ? "🛡️ ซ่อนอันดับ (โหมดกันสปอยล์)" : (selectedSpotlight.rank ? `อันดับที่ #${selectedSpotlight.rank}` : selectedSpotlight.pollRank ? `อันดับโพลล์ #${selectedSpotlight.pollRank}` : "ยังไม่มีอันดับทางการ")}
                   </div>
