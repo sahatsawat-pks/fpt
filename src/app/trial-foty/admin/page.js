@@ -460,12 +460,19 @@ export default function TrialAdminPage() {
           whatIfScore: w,
           votes: v,
           totalScore,
+          exactPercent: finalPct,
           percent: `${finalPct.toFixed(2)}%`,
         };
       });
 
-      // Sort by percent descending
-      computed.sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent));
+      // Sort by exact unrounded percent descending
+      computed.sort((a, b) => {
+        const diff = (b.exactPercent ?? 0) - (a.exactPercent ?? 0);
+        if (Math.abs(diff) > 1e-12) return diff;
+        const vDiff = (Number(b.votes) || 0) - (Number(a.votes) || 0);
+        if (vDiff !== 0) return vDiff;
+        return (Number(b.whatIfScore) || 0) - (Number(a.whatIfScore) || 0);
+      });
       return computed.map((item, idx) => ({ ...item, pollRank: idx + 1 }));
     });
 
@@ -474,10 +481,20 @@ export default function TrialAdminPage() {
 
   const handleAutoSortByVotes = () => {
     setPollItems((prev) => {
+      const totalVotes = prev.reduce((sum, it) => sum + (Number(it.votes) || 0), 0);
+      const totalWhatIf = prev.reduce((sum, it) => sum + (Number(it.whatIfScore) || 0), 0);
+      const getExactPct = (it) => {
+        if (totalVotes > 0 || totalWhatIf > 0) {
+          const v = Number(it.votes) || 0;
+          const w = Math.min(100, Math.max(0, Number(it.whatIfScore) || 0));
+          return (totalVotes > 0 ? (v / totalVotes) * 70 : 0) + (totalWhatIf > 0 ? (w / totalWhatIf) * 30 : 0);
+        }
+        return Number(it.exactPercent ?? parseFloat(it.percent) ?? it.totalScore) || 0;
+      };
       const sorted = [...prev].sort((a, b) => {
-        const pB = parseFloat(b.percent) || Number(b.totalScore) || 0;
-        const pA = parseFloat(a.percent) || Number(a.totalScore) || 0;
-        if (pB !== pA) return pB - pA;
+        const pB = getExactPct(b);
+        const pA = getExactPct(a);
+        if (Math.abs(pB - pA) > 1e-12) return pB - pA;
         const vB = Number(b.votes) || 0;
         const vA = Number(a.votes) || 0;
         if (vB !== vA) return vB - vA;

@@ -121,9 +121,20 @@ function computePollPercentages(items) {
       whatIfScore: w,
       votes: v,
       totalScore,
+      exactPercent: finalPct,
       percent: `${finalPct.toFixed(2)}%`,
     };
   });
+}
+
+function comparePollItems(a, b) {
+  const exactB = Number(b.exactPercent ?? parseFloat(b.percent) ?? b.totalScore) || 0;
+  const exactA = Number(a.exactPercent ?? parseFloat(a.percent) ?? a.totalScore) || 0;
+  if (Math.abs(exactB - exactA) > 1e-12) return exactB - exactA;
+  const vB = Number(b.votes) || 0;
+  const vA = Number(a.votes) || 0;
+  if (vB !== vA) return vB - vA;
+  return (Number(b.whatIfScore) || 0) - (Number(a.whatIfScore) || 0);
 }
 
 export const dynamic = "force-dynamic";
@@ -196,6 +207,7 @@ export async function GET(req) {
         pollRank: "?",
         votes: 0,
         totalScore: 0,
+        exactPercent: 0,
         percent: "🔒 รอสรุปผล",
         championVotes: 0,
         rankVotes: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -569,7 +581,7 @@ export async function POST(request) {
     // Calculate percent formula action (70% votes + 30% what-if)
     if (body.action === "calculate_percent" && Array.isArray(body.items)) {
       let computed = computePollPercentages(body.items);
-      computed.sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent));
+      computed.sort(comparePollItems);
       computed = computed.map((item, idx) => ({ ...item, pollRank: idx + 1 }));
       await saveKVData("fpt_trial_poll", computed, writeLocalPoll);
       return NextResponse.json({
@@ -684,8 +696,8 @@ export async function POST(request) {
       // Recalculate percent using 70% votes + 30% What-If formula
       current = computePollPercentages(current);
 
-      // Sort by percent descending
-      current.sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent));
+      // Sort by exact unrounded percent descending
+      current.sort(comparePollItems);
       current = current.map((item, idx) => ({ ...item, pollRank: idx + 1 }));
 
       await saveKVData("fpt_trial_poll", current, writeLocalPoll);
@@ -727,7 +739,7 @@ export async function POST(request) {
       current = computePollPercentages(current);
 
       if (body.autoSort) {
-        current.sort((a, b) => parseFloat(b.percent) - parseFloat(a.percent));
+        current.sort(comparePollItems);
         current = current.map((item, idx) => ({ ...item, pollRank: idx + 1 }));
       }
 
