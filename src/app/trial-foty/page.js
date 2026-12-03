@@ -3460,8 +3460,8 @@ export default function TrialFOTYPage() {
            ======================================================== */}
         {activeTableTab === "poll" && canViewPoll && (
           <div key="poll-tab-view" className="table-slide-down">
-            {/* Vote CTA or Contestant Profiles Banner */}
-            {votingOpen ? (
+            {/* Vote CTA Banner */}
+            {votingOpen && (
               <div
                 style={{
                   background: "linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 136, 0, 0.22) 100%)",
@@ -3512,48 +3512,6 @@ export default function TrialFOTYPage() {
                   <span>กดที่นี่เพื่อไปหน้าโหวต</span>
                   <span>➔</span>
                 </Link>
-              </div>
-            ) : (
-              <div
-                style={{
-                  background: "linear-gradient(135deg, rgba(0, 229, 255, 0.12) 0%, rgba(14, 165, 233, 0.18) 100%)",
-                  border: "2px solid rgba(0, 229, 255, 0.45)",
-                  borderRadius: "14px",
-                  padding: "16px 20px",
-                  marginBottom: "20px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: "14px",
-                  boxShadow: "0 0 25px rgba(0, 229, 255, 0.15)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <span style={{ fontSize: "28px" }}>🎴</span>
-                  <div>
-                    <div style={{ fontSize: "16px", fontWeight: "900", color: "#00e5ff" }}>
-                      ข้อมูลและทำความรู้จัก 40 ผู้เข้าแข่งขัน The Trial (งุ่นง่าน 2026)
-                    </div>
-                    <div style={{ fontSize: "13px", color: "rgba(255,255,255,0.85)" }}>
-                      คลิกที่การ์ดผู้เข้าแข่งขันเพื่อดูประวัติ ข้อมูลคะแนนรอบเก็บโพลล์ และรับชมคลิปวิดีโอแนะนำตัว
-                    </div>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: "10px",
-                    background: "rgba(0, 229, 255, 0.15)",
-                    border: "1px solid rgba(0, 229, 255, 0.4)",
-                    color: "#00e5ff",
-                    fontWeight: "800",
-                    fontSize: "13px",
-                  }}
-                >
-                  👁️ โหมดข้อมูลผู้เข้าแข่งขัน
-                </div>
               </div>
             )}
 
