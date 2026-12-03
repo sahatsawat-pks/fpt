@@ -354,11 +354,11 @@ export default function TrialFOTYPage() {
     "ศึกประลองความรู้แฟนพันธุ์แท้ฉบับทดสอบ (Trial Edition) คำนวณแบบ Dense Ranking พร้อมระบบโควตาตัดตัว 5 อันดับแรก"
   );
   const [sortBy, setSortBy] = useState("rank"); // 'rank' | 'order'
-  const [pollSortBy, setPollSortBy] = useState("order"); // 'order' | 'rank'
+  const [pollSortBy, setPollSortBy] = useState("rank"); // 'order' | 'rank'
   const [searchQuery, setSearchQuery] = useState("");
   const [pollSearchQuery, setPollSearchQuery] = useState("");
   const [warmupSearchQuery, setWarmupSearchQuery] = useState("");
-  const [pollViewMode, setPollViewMode] = useState("cards"); // 'cards' | 'table'
+  const [pollViewMode, setPollViewMode] = useState("table"); // 'cards' | 'table'
   const [selectedSpotlight, setSelectedSpotlight] = useState(null);
 
   const openSpotlightModal = (item, matched = null) => {
