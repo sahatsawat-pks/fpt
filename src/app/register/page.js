@@ -58,18 +58,18 @@ const OCCUPATION_OPTIONS = [
 ];
 
 const MONTHS = [
-  { val: "01", label: "01 - มกราคม" },
-  { val: "02", label: "02 - กุมภาพันธ์" },
-  { val: "03", label: "03 - มีนาคม" },
-  { val: "04", label: "04 - เมษายน" },
-  { val: "05", label: "05 - พฤษภาคม" },
-  { val: "06", label: "06 - มิถุนายน" },
-  { val: "07", label: "07 - กรกฎาคม" },
-  { val: "08", label: "08 - สิงหาคม" },
-  { val: "09", label: "09 - กันยายน" },
-  { val: "10", label: "10 - ตุลาคม" },
-  { val: "11", label: "11 - พฤศจิกายน" },
-  { val: "12", label: "12 - ธันวาคม" },
+  { val: "01", label: "มกราคม" },
+  { val: "02", label: "กุมภาพันธ์" },
+  { val: "03", label: "มีนาคม" },
+  { val: "04", label: "เมษายน" },
+  { val: "05", label: "พฤษภาคม" },
+  { val: "06", label: "มิถุนายน" },
+  { val: "07", label: "กรกฎาคม" },
+  { val: "08", label: "สิงหาคม" },
+  { val: "09", label: "กันยายน" },
+  { val: "10", label: "ตุลาคม" },
+  { val: "11", label: "พฤศจิกายน" },
+  { val: "12", label: "ธันวาคม" },
 ];
 
 export default function RegisterPage() {
