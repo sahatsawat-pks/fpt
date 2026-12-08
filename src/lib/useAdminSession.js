@@ -6,11 +6,39 @@ const UNIFIED_STORAGE_KEY = "fpt_admin_session";
 const SECTION_STORAGE_PREFIX = "fpt_admin_session_";
 const ALL_ADMIN_SECTIONS = ["main", "tournament", "trial_foty"];
 
-// Module-level cache & lock to prevent cross-component / cross-tab request storms
-let inFlightVerifyPromise = null;
-let lastVerifyAttemptTime = 0;
+// Module-level cache & lock per section to prevent cross-component / cross-tab request storms
+const inFlightVerifyBySection = {};
+const lastVerifyBySection = {};
 const SESSION_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes cache before re-validating with server
 const MIN_REQUEST_COOLDOWN_MS = 15 * 1000; // Minimum 15 seconds between server network requests
+
+function resolveUserForSection(rawUser, targetSection) {
+  if (!rawUser) return null;
+  if (!rawUser.permissions) return rawUser;
+  const perm = rawUser.permissions?.[targetSection];
+  const isSuperAdmin = rawUser.username === "admin" || Boolean(rawUser.permissions?.main?.isMainAdmin);
+  const hasAccess = Boolean(
+    rawUser.username === "admin" ||
+      perm?.access ||
+      (isSuperAdmin && targetSection === "main")
+  );
+  if (!hasAccess) {
+    return {
+      noAccess: true,
+      username: rawUser.username,
+      name: rawUser.name || rawUser.username,
+      permissions: rawUser.permissions,
+    };
+  }
+  const isMainAdmin = Boolean(rawUser.username === "admin" || perm?.isMainAdmin);
+  const role = isMainAdmin ? "main_admin" : (perm?.role || "admin");
+  return {
+    ...rawUser,
+    section: targetSection,
+    role,
+    isMainAdmin,
+  };
+}
 
 export function useAdminSession(section = "main") {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -85,33 +113,48 @@ export function useAdminSession(section = "main") {
 
       const now = Date.now();
 
-      // 2. If recently verified within cache TTL and not forced, trust local session without hitting server
+      // 2. If recently verified within cache TTL and not forced, resolve role/permissions for THIS section
       if (!force && session.lastVerified && (now - session.lastVerified < SESSION_CACHE_TTL_MS)) {
-        setIsAuthenticated(true);
-        setUser(session.user);
-        setToken(session.token);
-        setNoAccessInfo(null);
-        setAuthChecking(false);
-        return;
-      }
-
-      // 3. Throttle network requests: avoid hammering server within cooldown window
-      if (!force && (now - lastVerifyAttemptTime < MIN_REQUEST_COOLDOWN_MS)) {
-        // Use cached state during cooldown
-        if (session.user) {
-          setIsAuthenticated(true);
-          setUser(session.user);
+        const resolved = resolveUserForSection(session.user, section);
+        if (resolved?.noAccess) {
+          setIsAuthenticated(false);
+          setUser(null);
           setToken(session.token);
+          setNoAccessInfo({
+            username: resolved.username,
+            name: resolved.name,
+            error: `บัญชี "${resolved.name || resolved.username}" ไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ (${section})`,
+          });
+        } else {
+          setIsAuthenticated(true);
+          setUser(resolved);
+          setToken(session.token);
+          setNoAccessInfo(null);
         }
         setAuthChecking(false);
         return;
       }
 
-      lastVerifyAttemptTime = now;
+      // 3. Throttle network requests per section: avoid hammering server within cooldown window
+      const lastAttempt = lastVerifyBySection[section] || 0;
+      if (!force && (now - lastAttempt < MIN_REQUEST_COOLDOWN_MS)) {
+        if (session.user) {
+          const resolved = resolveUserForSection(session.user, section);
+          if (!resolved?.noAccess) {
+            setIsAuthenticated(true);
+            setUser(resolved);
+            setToken(session.token);
+          }
+        }
+        setAuthChecking(false);
+        return;
+      }
 
-      // 4. Reuse in-flight request if one is already running
-      if (!inFlightVerifyPromise) {
-        inFlightVerifyPromise = (async () => {
+      lastVerifyBySection[section] = now;
+
+      // 4. Reuse in-flight request for this section if one is already running
+      if (!inFlightVerifyBySection[section]) {
+        inFlightVerifyBySection[section] = (async () => {
           try {
             const res = await fetch("/api/admin-session", {
               method: "POST",
@@ -129,12 +172,12 @@ export function useAdminSession(section = "main") {
 
             return await res.json();
           } finally {
-            inFlightVerifyPromise = null;
+            delete inFlightVerifyBySection[section];
           }
         })();
       }
 
-      const data = await inFlightVerifyPromise;
+      const data = await inFlightVerifyBySection[section];
 
       if (data && data.success && data.valid && data.user) {
         setIsAuthenticated(true);
@@ -172,9 +215,12 @@ export function useAdminSession(section = "main") {
       try {
         const session = getLocalSession();
         if (session && session.expiresAt && Date.now() < session.expiresAt) {
-          setIsAuthenticated(true);
-          setUser(session.user);
-          setToken(session.token);
+          const resolved = resolveUserForSection(session.user, section);
+          if (resolved && !resolved.noAccess) {
+            setIsAuthenticated(true);
+            setUser(resolved);
+            setToken(session.token);
+          }
         }
       } catch (e) {}
     } finally {
@@ -192,10 +238,22 @@ export function useAdminSession(section = "main") {
       if (e.key === UNIFIED_STORAGE_KEY || (e.key && e.key.startsWith(SECTION_STORAGE_PREFIX))) {
         const session = getLocalSession();
         if (session && session.expiresAt && Date.now() < session.expiresAt) {
-          setIsAuthenticated(true);
-          setUser(session.user);
-          setToken(session.token);
-          setNoAccessInfo(null);
+          const resolved = resolveUserForSection(session.user, section);
+          if (resolved?.noAccess) {
+            setIsAuthenticated(false);
+            setUser(null);
+            setToken(session.token);
+            setNoAccessInfo({
+              username: resolved.username,
+              name: resolved.name,
+              error: `บัญชี "${resolved.name || resolved.username}" ไม่มีสิทธิ์เข้าถึงส่วนผู้ดูแลระบบ (${section})`,
+            });
+          } else {
+            setIsAuthenticated(true);
+            setUser(resolved);
+            setToken(session.token);
+            setNoAccessInfo(null);
+          }
         } else {
           setIsAuthenticated(false);
           setUser(null);
@@ -215,7 +273,7 @@ export function useAdminSession(section = "main") {
       lastVerified: Date.now(),
     };
     setIsAuthenticated(true);
-    setUser(enriched.user);
+    setUser(resolveUserForSection(enriched.user, section));
     setToken(enriched.token);
     setNoAccessInfo(null);
 
