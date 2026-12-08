@@ -55,14 +55,13 @@ export default function AdminPage() {
   // Tab State: 'scoring', 'contestants', 'applications', 'poll', 'weekly', 'settings', 'users', 'history'
   const [activeTab, setActiveTab] = useState("scoring");
 
-  // Audition Applications Mock State (Placeholder)
-  const [applications, setApplications] = useState([
-    { id: "APP-2026-001", name: "วรเมธ เกียรติไพบูลย์", nickname: "เมธ", topic: "ประวัติศาสตร์สงครามโลกครั้งที่ 2", phone: "081-234-5678", email: "worameth.k@gmail.com", province: "กรุงเทพมหานคร", date: "2026-10-12", status: "passed", notes: "ความรู้แน่นมาก ผ่านรอบสัมภาษณ์เบื้องต้น" },
-    { id: "APP-2026-002", name: "ศศิธร เจริญสุข", nickname: "ออม", topic: "Ghibli Animation & Hayao Miyazaki", phone: "089-876-5432", email: "sasithorn.aom@yahoo.com", province: "เชียงใหม่", date: "2026-10-15", status: "pending", notes: "รอตรวจสอบวิดีโอแนะนำตัว" },
-    { id: "APP-2026-003", name: "ชนาธิป ปัญญาวงศ์", nickname: "เจ", topic: "ฟุตบอลพรีเมียร์ลีกอังกฤษ (1992-ปัจจุบัน)", phone: "092-345-6789", email: "chanathip.pl@gmail.com", province: "ชลบุรี", date: "2026-10-18", status: "passed", notes: "ตอบคำถาม 3 วิได้คล่องแคล่ว" },
-    { id: "APP-2026-004", name: "พงศกร สุวรรณโชติ", nickname: "โบ๊ท", topic: "จักรวาลภาพยนตร์ Marvel (MCU)", phone: "084-555-1234", email: "boat.mcu@outlook.com", province: "นนทบุรี", date: "2026-10-22", status: "rejected", notes: "ความรู้ยังไม่ลึกพอสำหรับรอบเวทีใหญ่" },
-    { id: "APP-2026-005", name: "กมลวรรณ เด่นดวง", nickname: "แพรว", topic: "วรรณกรรมสืบสวนสอบสวน อกาธา คริสตี้", phone: "086-789-0123", email: "kamonwan.praew@gmail.com", province: "ขอนแก่น", date: "2026-10-25", status: "pending", notes: "นัดหมายทดสอบคัดเลือกออนไลน์" },
-  ]);
+  // Audition Applications State (from /api/applications)
+  const [applications, setApplications] = useState([]);
+  const [loadingApps, setLoadingApps] = useState(false);
+  const [selectedApp, setSelectedApp] = useState(null);
+  const [appStatusInput, setAppStatusInput] = useState("pending");
+  const [appNotesInput, setAppNotesInput] = useState("");
+  const [savingApp, setSavingApp] = useState(false);
   const [appSearch, setAppSearch] = useState("");
   const [appStatusFilter, setAppStatusFilter] = useState("all");
   const [pollSubTab, setPollSubTab] = useState("poll"); // 'poll' | 'fav_fan'
@@ -298,6 +297,104 @@ export default function AdminPage() {
   const [savingAuditionIdx, setSavingAuditionIdx] = useState(null);
 
   // 2. Fetch Settings, Contestants, Poll, and History when authenticated
+  const loadApplications = async (authToken = token) => {
+    if (!authToken || isMaintainer) return;
+    setLoadingApps(true);
+    try {
+      const res = await fetch(`/api/applications?t=${Date.now()}`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setApplications(json.data);
+      }
+    } catch (e) {
+      console.error("Failed to load applications:", e);
+    } finally {
+      setLoadingApps(false);
+    }
+  };
+
+  const handleSaveApplicationReview = async () => {
+    if (!selectedApp || !token) return;
+    setSavingApp(true);
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          id: selectedApp.id,
+          status: appStatusInput,
+          notes: appNotesInput,
+        }),
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setApplications(json.data);
+        setSelectedApp(json.updated || null);
+        showToast("บันทึกสถานะใบสมัครเรียบร้อยแล้ว");
+      } else {
+        showToast(json.error || "บันทึกไม่สำเร็จ", "error");
+      }
+    } catch (e) {
+      showToast("เกิดข้อผิดพลาดในการบันทึก", "error");
+    } finally {
+      setSavingApp(false);
+    }
+  };
+
+  const handleDeleteApplication = async (id) => {
+    if (!token || !window.confirm(`ต้องการลบใบสมัคร ${id} ใช่หรือไม่?`)) return;
+    try {
+      const res = await fetch(`/api/applications?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setApplications(json.data);
+        if (selectedApp?.id === id) setSelectedApp(null);
+        showToast("ลบใบสมัครเรียบร้อยแล้ว");
+      }
+    } catch (e) {
+      showToast("ลบใบสมัครไม่สำเร็จ", "error");
+    }
+  };
+
+  const handleExportApplicationsCsv = () => {
+    if (!applications.length) {
+      showToast("ยังไม่มีข้อมูลใบสมัครให้ส่งออก", "info");
+      return;
+    }
+    const headers = [
+      "รหัส", "วันที่ส่ง", "สถานะ", "ชื่อ นามสกุล", "วัน/เดือนเกิด", "ปีเกิด", "อาชีพ", "หัวข้อที่สมัคร",
+      "Facebook", "Fanpage", "Line ID", "Instagram", "กลุ่มออนไลน์",
+      "ความคลั่งไคล้/วีรกรรม", "บุคคล/เรื่องราวที่ชอบ", "แหล่งอ้างอิง", "ของสะสม",
+      "ข้อมูลลับ", "ความใฝ่ฝัน", "เหตุผลที่ต้องเลือก",
+      "ความสามารถพิเศษ", "งานอดิเรก", "บอกทีมงานเพิ่มเติม", "เคยออกรายการจริง", "ตัวอย่างคำถาม", "หัวข้อและปี Workpoint", "บันทึกทีมงาน"
+    ];
+    const esc = (v) => `"${String(v || "").replace(/"/g, '""')}"`;
+    const rows = applications.map((a) => [
+      a.id, a.date, a.status, a.fullName || a.name, a.birthMonthDay, a.birthYear, a.occupation, a.topic,
+      a.facebook, a.fanpage, a.lineId, a.instagram, a.communities,
+      a.passionStory, a.favoriteStories, a.references, a.collections,
+      a.secretTrivia, a.ultimateDream, a.whyChooseMe,
+      a.talents, a.hobbies, a.additionalNotes, a.joinedRealShow, a.sampleQuestions, a.previousWorkpointTopicYear, a.notes
+    ].map(esc).join(","));
+    const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fanpantae-2026-applications-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     if (isAuthenticated) {
       loadSettings();
@@ -305,8 +402,11 @@ export default function AdminPage() {
       loadPoll();
       loadAdminHistory();
       loadFavFanVotes();
+      if (token && !isMaintainer) {
+        loadApplications(token);
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, token, isMaintainer]);
 
   const loadAdminHistory = async () => {
     setLoadingHistoryAdmin(true);
@@ -4707,9 +4807,24 @@ export default function AdminPage() {
                     </div>
 
                     <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+                      <Link
+                        href="/register"
+                        target="_blank"
+                        style={{
+                          padding: "9px 16px",
+                          borderRadius: "8px",
+                          background: "linear-gradient(135deg, #ffd700 0%, #ff8800 100%)",
+                          color: "#030812",
+                          fontSize: "13px",
+                          fontWeight: "800",
+                          textDecoration: "none",
+                        }}
+                      >
+                        📝 เปิดหน้าฟอร์มรับสมัคร (/register)
+                      </Link>
                       <button
                         type="button"
-                        onClick={() => alert("ระบบกำลังส่งออกข้อมูลใบสมัครทั้งหมดเป็นไฟล์ CSV...")}
+                        onClick={handleExportApplicationsCsv}
                         style={{
                           padding: "9px 16px",
                           borderRadius: "8px",
@@ -4725,7 +4840,8 @@ export default function AdminPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => showToast("รีเฟรชข้อมูลใบสมัครล่าสุดเรียบร้อยแล้ว")}
+                        onClick={() => loadApplications(token)}
+                        disabled={loadingApps}
                         style={{
                           padding: "9px 16px",
                           borderRadius: "8px",
@@ -4737,7 +4853,7 @@ export default function AdminPage() {
                           cursor: "pointer",
                         }}
                       >
-                        🔄 รีเฟรชข้อมูล
+                        {loadingApps ? "⏳ กำลังโหลด..." : "🔄 รีเฟรชข้อมูล"}
                       </button>
                     </div>
                   </div>
@@ -4748,7 +4864,7 @@ export default function AdminPage() {
                       type="text"
                       value={appSearch}
                       onChange={(e) => setAppSearch(e.target.value)}
-                      placeholder="🔍 ค้นหาชื่อผู้สมัคร, หัวข้อแฟนพันธุ์แท้, เบอร์โทร..."
+                      placeholder="🔍 ค้นหาชื่อผู้สมัคร, หัวข้อแฟนพันธุ์แท้, Facebook, Instagram..."
                       style={{
                         flex: 1,
                         minWidth: "240px",
@@ -4791,11 +4907,11 @@ export default function AdminPage() {
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "#c084fc", width: "120px" }}>รหัสใบสมัคร</th>
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "#ffffff" }}>ชื่อผู้สมัคร</th>
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "#ffd700" }}>หัวข้อแฟนพันธุ์แท้</th>
-                          <th style={{ padding: "12px 14px", textAlign: "left", color: "#80d0ff" }}>ข้อมูลติดต่อ</th>
+                          <th style={{ padding: "12px 14px", textAlign: "left", color: "#80d0ff" }}>Social ติดต่อ</th>
                           <th style={{ padding: "12px 14px", textAlign: "center", color: "#e9d5ff", width: "110px" }}>วันที่ส่ง</th>
                           <th style={{ padding: "12px 14px", textAlign: "center", color: "#ffffff", width: "140px" }}>สถานะ</th>
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "rgba(255,255,255,0.7)" }}>บันทึกเพิ่มเติม</th>
-                          <th style={{ padding: "12px 14px", textAlign: "center", width: "90px" }}>จัดการ</th>
+                          <th style={{ padding: "12px 14px", textAlign: "center", width: "100px" }}>จัดการ</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -4805,10 +4921,12 @@ export default function AdminPage() {
                             if (appSearch.trim()) {
                               const q = appSearch.toLowerCase().trim();
                               return (
-                                app.name.toLowerCase().includes(q) ||
-                                app.nickname.toLowerCase().includes(q) ||
-                                app.topic.toLowerCase().includes(q) ||
-                                app.phone.includes(q)
+                                String(app.fullName || app.name || "").toLowerCase().includes(q) ||
+                                String(app.nickname || "").toLowerCase().includes(q) ||
+                                String(app.topic || "").toLowerCase().includes(q) ||
+                                String(app.facebook || "").toLowerCase().includes(q) ||
+                                String(app.instagram || "").toLowerCase().includes(q) ||
+                                String(app.lineId || "").toLowerCase().includes(q)
                               );
                             }
                             return true;
@@ -4823,13 +4941,19 @@ export default function AdminPage() {
                             >
                               <td style={{ padding: "12px 14px", color: "rgba(255,255,255,0.6)", fontFamily: "monospace" }}>{app.id}</td>
                               <td style={{ padding: "12px 14px" }}>
-                                <div style={{ fontWeight: "700", color: "#ffffff" }}>{app.name}</div>
-                                <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)" }}>ชื่อเล่น: {app.nickname} ({app.province})</div>
+                                <div style={{ fontWeight: "700", color: "#ffffff" }}>{app.fullName || app.name}</div>
+                                <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.55)" }}>
+                                  {app.occupation || "-"} • เกิด: {app.birthMonthDay || "-"}/{app.birthYear || "-"}
+                                </div>
                               </td>
                               <td style={{ padding: "12px 14px", fontWeight: "700", color: "#ffd700" }}>{app.topic}</td>
                               <td style={{ padding: "12px 14px" }}>
-                                <div style={{ color: "#80d0ff", fontSize: "12px" }}>📞 {app.phone}</div>
-                                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px" }}>✉️ {app.email}</div>
+                                <div style={{ color: "#80d0ff", fontSize: "12px", maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  FB: {app.facebook || "-"}
+                                </div>
+                                <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "11px" }}>
+                                  IG: {app.instagram || "-"} {app.lineId ? `• Line: ${app.lineId}` : ""}
+                                </div>
                               </td>
                               <td style={{ padding: "12px 14px", textAlign: "center", color: "rgba(255,255,255,0.7)", fontSize: "12px" }}>{app.date}</td>
                               <td style={{ padding: "12px 14px", textAlign: "center" }}>
@@ -4863,11 +4987,15 @@ export default function AdminPage() {
                                   {app.status === "passed" ? "✅ ผ่านสัมภาษณ์" : app.status === "rejected" ? "❌ ไม่ผ่าน" : "⏳ รอพิจารณา"}
                                 </span>
                               </td>
-                              <td style={{ padding: "12px 14px", color: "rgba(255,255,255,0.65)", fontSize: "12px" }}>{app.notes}</td>
+                              <td style={{ padding: "12px 14px", color: "rgba(255,255,255,0.65)", fontSize: "12px" }}>{app.notes || "-"}</td>
                               <td style={{ padding: "12px 14px", textAlign: "center" }}>
                                 <button
                                   type="button"
-                                  onClick={() => alert(`ดูรายละเอียดใบสมัคร: ${app.name} (${app.topic})\nเบอร์โทร: ${app.phone}\nอีเมล: ${app.email}\nบันทึก: ${app.notes}`)}
+                                  onClick={() => {
+                                    setSelectedApp(app);
+                                    setAppStatusInput(app.status || "pending");
+                                    setAppNotesInput(app.notes || "");
+                                  }}
                                   style={{
                                     padding: "5px 10px",
                                     borderRadius: "6px",
@@ -4884,14 +5012,137 @@ export default function AdminPage() {
                               </td>
                             </tr>
                           ))}
+                        {applications.length === 0 && (
+                          <tr>
+                            <td colSpan={8} style={{ padding: "36px", textAlign: "center", color: "rgba(255,255,255,0.5)" }}>
+                              {loadingApps ? "⏳ กำลังโหลดข้อมูลใบสมัคร..." : "ยังไม่มีใบสมัครเข้ามาในระบบ"}
+                            </td>
+                          </tr>
+                        )}
                       </tbody>
                     </table>
                   </div>
                   <div style={{ padding: "12px 18px", borderTop: "1px solid rgba(255,255,255,0.08)", fontSize: "12px", color: "rgba(255,255,255,0.5)", display: "flex", justifyContent: "space-between" }}>
-                    <span>แสดง {applications.length} รายการ (เชื่อมต่อฐานข้อมูลจำลองสำหรับเปิดรับสมัคร)</span>
-                    <span>ระบบรองรับการเปิดรับสมัครซีซั่นใหม่</span>
+                    <span>แสดง {applications.length} รายการ (เชื่อมต่อฐานข้อมูลจริง /api/applications)</span>
+                    <span>ฟอร์มรับสมัคร: /register</span>
                   </div>
                 </div>
+
+                {/* Application Detail Modal */}
+                {selectedApp && (
+                  <div
+                    onClick={() => setSelectedApp(null)}
+                    style={{
+                      position: "fixed",
+                      inset: 0,
+                      zIndex: 9999,
+                      background: "rgba(0, 0, 0, 0.78)",
+                      backdropFilter: "blur(6px)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "20px",
+                    }}
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      style={{
+                        width: "100%",
+                        maxWidth: "780px",
+                        maxHeight: "88vh",
+                        overflowY: "auto",
+                        background: "#071022",
+                        border: "1.5px solid rgba(168, 85, 247, 0.55)",
+                        borderRadius: "16px",
+                        padding: "24px",
+                        color: "#ffffff",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "18px", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px" }}>
+                        <div>
+                          <div style={{ fontSize: "12px", color: "#c084fc", fontFamily: "monospace", fontWeight: "700" }}>{selectedApp.id} • ส่งเมื่อ {selectedApp.date}</div>
+                          <h3 style={{ margin: "4px 0 2px 0", fontSize: "20px", fontWeight: "900", color: "#ffffff" }}>{selectedApp.fullName || selectedApp.name}</h3>
+                          <div style={{ fontSize: "14px", color: "#ffd700", fontWeight: "700" }}>หัวข้อ: {selectedApp.topic}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedApp(null)}
+                          style={{ background: "rgba(255,255,255,0.1)", border: "none", borderRadius: "50%", width: "32px", height: "32px", color: "#fff", cursor: "pointer" }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <div style={{ display: "grid", gap: "12px", fontSize: "13.5px", lineHeight: "1.6" }}>
+                        <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px 14px", borderRadius: "10px" }}>
+                          <strong style={{ color: "#00e5ff" }}>1. ข้อมูลส่วนตัว:</strong> เกิด {selectedApp.birthMonthDay || "-"} / ปี {selectedApp.birthYear || "-"} • อาชีพ: {selectedApp.occupation || "-"}
+                        </div>
+                        <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px 14px", borderRadius: "10px" }}>
+                          <strong style={{ color: "#38bdf8" }}>2. Social ติดต่อ:</strong><br />
+                          Facebook: {selectedApp.facebook || "-"}<br />
+                          Fanpage: {selectedApp.fanpage || "-"} • Line ID: {selectedApp.lineId || "-"} • Instagram: {selectedApp.instagram || "-"}<br />
+                          กลุ่ม/ชุมชน: {selectedApp.communities || "-"}
+                        </div>
+                        <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px 14px", borderRadius: "10px", whiteSpace: "pre-line" }}>
+                          <strong style={{ color: "#ffd700" }}>3. ข้อมูลหัวข้อที่สมัคร:</strong><br />
+                          <strong>• ความคลั่งไคล้/วีรกรรม:</strong> {selectedApp.passionStory || "-"}<br />
+                          <strong>• บุคคล/เรื่องราวที่ชอบ (2-3 อย่าง):</strong> {selectedApp.favoriteStories || "-"}<br />
+                          <strong>• แหล่งอ้างอิง:</strong> {selectedApp.references || "-"}<br />
+                          <strong>• ของสะสม:</strong> {selectedApp.collections || "-"}<br />
+                          <strong>• ข้อมูลลับที่คนอื่นไม่รู้:</strong> {selectedApp.secretTrivia || "-"}<br />
+                          <strong>• ความใฝ่ฝันสูงสุด:</strong> {selectedApp.ultimateDream || "-"}<br />
+                          <strong>• เหตุผลที่ทีมงานต้องเลือก:</strong> {selectedApp.whyChooseMe || "-"}
+                        </div>
+                        <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px 14px", borderRadius: "10px", whiteSpace: "pre-line" }}>
+                          <strong style={{ color: "#c084fc" }}>4-5. ข้อมูลอื่นๆ & ประวัติรายการ:</strong><br />
+                          <strong>• ความสามารถพิเศษ:</strong> {selectedApp.talents || "-"}<br />
+                          <strong>• งานอดิเรก:</strong> {selectedApp.hobbies || "-"}<br />
+                          <strong>• บอกทีมงานเพิ่มเติม:</strong> {selectedApp.additionalNotes || "-"}<br />
+                          <strong>• เคยออกรายการแฟนพันธุ์แท้ (Workpoint):</strong> {selectedApp.joinedRealShow || "-"} {selectedApp.previousWorkpointTopicYear ? `(${selectedApp.previousWorkpointTopicYear})` : ""}<br />
+                          <strong>• ตัวอย่างคำถามที่ออกเอง:</strong> {selectedApp.sampleQuestions || "-"}
+                        </div>
+                      </div>
+
+                      <div style={{ marginTop: "18px", paddingTop: "14px", borderTop: "1px solid rgba(255,255,255,0.12)", display: "grid", gap: "10px" }}>
+                        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+                          <label style={{ fontSize: "13px", fontWeight: "700" }}>สถานะ:</label>
+                          <select
+                            value={appStatusInput}
+                            onChange={(e) => setAppStatusInput(e.target.value)}
+                            style={{ padding: "8px 12px", borderRadius: "8px", background: "#030814", border: "1px solid rgba(168,85,247,0.45)", color: "#fff", fontSize: "13px" }}
+                          >
+                            <option value="pending">⏳ รอพิจารณา</option>
+                            <option value="passed">✅ ผ่านรอบสัมภาษณ์</option>
+                            <option value="rejected">❌ ไม่ผ่าน</option>
+                          </select>
+                        </div>
+                        <textarea
+                          value={appNotesInput}
+                          onChange={(e) => setAppNotesInput(e.target.value)}
+                          placeholder="บันทึกเพิ่มเติมของทีมงาน..."
+                          style={{ width: "100%", minHeight: "70px", padding: "10px", borderRadius: "8px", background: "#030814", border: "1px solid rgba(255,255,255,0.2)", color: "#fff", fontSize: "13px" }}
+                        />
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: "10px" }}>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteApplication(selectedApp.id)}
+                            style={{ padding: "9px 16px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.2)", border: "1px solid #ef4444", color: "#fca5a5", fontWeight: "700", cursor: "pointer" }}
+                          >
+                            🗑️ ลบใบสมัคร
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleSaveApplicationReview}
+                            disabled={savingApp}
+                            style={{ padding: "9px 22px", borderRadius: "8px", background: "linear-gradient(135deg, #c084fc 0%, #9333ea 100%)", border: "none", color: "#fff", fontWeight: "800", cursor: "pointer" }}
+                          >
+                            {savingApp ? "⏳ กำลังบันทึก..." : "💾 บันทึกผลการพิจารณา"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
