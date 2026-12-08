@@ -6,7 +6,6 @@ import Link from "next/link";
 const DRAFT_KEY = "fpt_register_draft_2026";
 
 const INITIAL_FORM = {
-  // Part 1: ข้อมูลส่วนตัว
   fullName: "",
   birthMonth: "",
   birthDay: "",
@@ -15,14 +14,12 @@ const INITIAL_FORM = {
   occupationOther: "",
   topic: "",
 
-  // Part 2: ข้อมูล SOCIAL ผู้สมัคร
   facebook: "",
   fanpage: "",
   lineId: "",
   instagram: "",
   communities: "",
 
-  // Part 3: ข้อมูลหัวข้อที่สมัคร
   passionStory: "",
   favoriteStories: "",
   references: "",
@@ -31,22 +28,20 @@ const INITIAL_FORM = {
   ultimateDream: "",
   whyChooseMe: "",
 
-  // Part 4: ข้อมูลอื่นๆ ที่น่าสนใจ
   talents: "",
   hobbies: "",
   additionalNotes: "",
   joinedRealShow: "",
   sampleQuestions: "",
 
-  // Part 5: เคยลงแข่ง Workpoint
   previousWorkpointTopicYear: "",
 };
 
 const STEPS = [
   { id: 1, title: "ข้อมูลส่วนตัว", icon: "👤" },
-  { id: 2, title: "ข้อมูล Social", icon: "📱" },
-  { id: 3, title: "ข้อมูลหัวข้อที่สมัคร", icon: "🏆" },
-  { id: 4, title: "ข้อมูลอื่นๆ & คำถาม", icon: "✨" },
+  { id: 2, title: "ช่องทางติดต่อ", icon: "📱" },
+  { id: 3, title: "เรื่องราว & หัวข้อ", icon: "🏆" },
+  { id: 4, title: "ข้อมูลเพิ่มเติม", icon: "✨" },
   { id: 5, title: "ประวัติ Workpoint", icon: "📺" },
 ];
 
@@ -114,13 +109,12 @@ export default function RegisterPage() {
 
   const validateStep = (targetStep) => {
     if (targetStep === 1) {
-      if (!form.fullName.trim()) return "กรุณากรอก ชื่อ นามสกุล";
-      if (!form.birthMonth) return "กรุณาเลือก เดือนเกิด";
-      if (!form.birthDay) return "กรุณาเลือก วันเกิด";
+      if (!form.fullName.trim()) return "กรุณากรอก ชื่อ-นามสกุล (และชื่อเล่น)";
+      if (!form.birthDay || !form.birthMonth) return "กรุณาเลือก วัน และ เดือนเกิด";
       if (!form.birthYear.trim()) return "กรุณากรอก ปีเกิด (หากไม่ประสงค์บอกให้ใส่ -)";
       if (!form.occupation) return "กรุณาเลือก อาชีพ";
       if (form.occupation === "Other" && !form.occupationOther.trim()) {
-        return "กรุณาระบุอาชีพของคุณในช่อง Other";
+        return "กรุณาระบุอาชีพของคุณ";
       }
       if (!form.topic.trim()) return "กรุณากรอก หัวข้อที่ต้องการลงทะเบียน";
     }
@@ -131,17 +125,17 @@ export default function RegisterPage() {
     }
 
     if (targetStep === 3) {
-      if (!form.passionStory.trim()) return "กรุณาอธิบายความคลั่งไคล้ หรือวีรกรรมที่เคยทำ";
-      if (!form.favoriteStories.trim()) return "กรุณาบอกชื่อบุคคล หรือเรื่องราวที่ชื่นชอบมากที่สุดพร้อมอธิบาย";
+      if (!form.passionStory.trim()) return "กรุณาเล่าความคลั่งไคล้ หรือวีรกรรมที่เคยทำ";
+      if (!form.favoriteStories.trim()) return "กรุณาบอกชื่อบุคคลหรือเรื่องราวที่ชื่นชอบ (อย่างน้อย 2-3 อย่าง)";
       if (!form.references.trim()) return "กรุณาระบุแหล่งข้อมูลที่ใช้ค้นคว้าหรืออ้างอิง";
-      if (!form.secretTrivia.trim()) return "กรุณากรอกข้อมูลเกี่ยวกับหัวข้อที่สมัคร ที่คุณคิดว่าคนอื่นไม่รู้";
-      if (!form.ultimateDream.trim()) return "กรุณากรอกความใฝ่ฝันสูงสุดเกี่ยวกับเรื่องราวที่สมัคร";
-      if (!form.whyChooseMe.trim()) return "กรุณากรอกเหตุผลที่ทีมงานจะต้องเลือกคุณ";
+      if (!form.secretTrivia.trim()) return "กรุณากรอกข้อมูลลับเกี่ยวกับหัวข้อที่คิดว่าคนอื่นไม่รู้";
+      if (!form.ultimateDream.trim()) return "กรุณากรอกความใฝ่ฝันสูงสุดเกี่ยวกับหัวข้อนี้";
+      if (!form.whyChooseMe.trim()) return "กรุณากรอกเหตุผลที่ทีมงานควรเลือกคุณ";
     }
 
     if (targetStep === 4) {
       if (!form.additionalNotes.trim()) return "กรุณากรอกสิ่งที่อยากบอกทีมงานเพิ่มเติม";
-      if (!form.joinedRealShow) return "กรุณาเลือกว่าเคยเข้าร่วมรายการแฟนพันธุ์แท้หรือไม่";
+      if (!form.joinedRealShow) return "กรุณาเลือกว่าเคยเข้าร่วมรายการแฟนพันธุ์แท้ Workpoint หรือไม่";
     }
 
     return "";
@@ -204,10 +198,10 @@ export default function RegisterPage() {
 
   const inputStyle = {
     width: "100%",
-    padding: "12px 14px",
+    padding: "11px 14px",
     borderRadius: "10px",
-    background: "rgba(3, 10, 24, 0.9)",
-    border: "1px solid rgba(0, 229, 255, 0.3)",
+    background: "rgba(3, 10, 24, 0.85)",
+    border: "1px solid rgba(0, 229, 255, 0.28)",
     color: "#ffffff",
     fontSize: "14px",
     outline: "none",
@@ -216,34 +210,33 @@ export default function RegisterPage() {
 
   const textareaStyle = {
     ...inputStyle,
-    minHeight: "105px",
+    minHeight: "96px",
     resize: "vertical",
     lineHeight: "1.6",
   };
 
   const labelStyle = {
     display: "block",
-    fontSize: "15px",
+    fontSize: "14px",
     fontWeight: "700",
-    color: "#f1f5f9",
+    color: "#e2e8f0",
     marginBottom: "6px",
     lineHeight: "1.45",
   };
 
-  const helperStyle = {
-    fontSize: "12.5px",
-    color: "rgba(148, 163, 184, 0.9)",
-    marginBottom: "10px",
-    lineHeight: "1.5",
+  const hintStyle = {
+    fontSize: "12px",
+    color: "rgba(148, 163, 184, 0.85)",
+    marginBottom: "8px",
+    lineHeight: "1.45",
   };
 
-  const cardStyle = {
+  const panelStyle = {
     background: "linear-gradient(155deg, rgba(10, 24, 50, 0.88) 0%, rgba(4, 10, 24, 0.96) 100%)",
     border: "1px solid rgba(0, 229, 255, 0.25)",
-    borderRadius: "16px",
-    padding: "22px",
-    marginBottom: "18px",
-    boxShadow: "0 8px 30px rgba(0, 0, 0, 0.45)",
+    borderRadius: "18px",
+    padding: "26px 24px",
+    boxShadow: "0 12px 36px rgba(0, 0, 0, 0.5)",
   };
 
   const visibleSteps = form.joinedRealShow === "เคย" ? STEPS : STEPS.slice(0, 4);
@@ -310,39 +303,35 @@ export default function RegisterPage() {
         </div>
       </nav>
 
-      <main style={{ maxWidth: "780px", margin: "0 auto", padding: "32px 18px 0" }}>
-        {/* Header Hero */}
-        <div
-          style={{
-            background: "linear-gradient(135deg, rgba(0, 229, 255, 0.14) 0%, rgba(255, 215, 0, 0.1) 100%)",
-            border: "1.5px solid rgba(0, 229, 255, 0.45)",
-            borderTop: "5px solid #ffd700",
-            borderRadius: "18px",
-            padding: "26px 24px",
-            marginBottom: "24px",
-            boxShadow: "0 0 35px rgba(0, 229, 255, 0.15)",
-          }}
-        >
-          <div style={{ fontSize: "12px", fontWeight: "800", color: "#ffd700", letterSpacing: "1px", marginBottom: "6px" }}>
-            AUDITION APPLICATION 2026
+      <main style={{ maxWidth: "820px", margin: "0 auto", padding: "30px 18px 0" }}>
+        {/* Hero Title */}
+        <div style={{ textAlign: "center", marginBottom: "26px" }}>
+          <div
+            style={{
+              display: "inline-block",
+              padding: "4px 14px",
+              borderRadius: "20px",
+              background: "rgba(255, 215, 0, 0.12)",
+              border: "1px solid rgba(255, 215, 0, 0.4)",
+              color: "#ffd700",
+              fontSize: "11.5px",
+              fontWeight: "800",
+              letterSpacing: "1px",
+              marginBottom: "10px",
+            }}
+          >
+            FAN OF THE YEAR 2026 • AUDITION
           </div>
-          <h1 style={{ fontSize: "26px", fontWeight: "900", color: "#ffffff", margin: "0 0 8px 0" }}>
+          <h1 style={{ fontSize: "28px", fontWeight: "900", color: "#ffffff", margin: "0 0 8px 0" }}>
             รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026
           </h1>
-          <p style={{ margin: 0, fontSize: "13.5px", color: "rgba(226, 232, 240, 0.85)", lineHeight: "1.6" }}>
-            กรอกข้อมูลและเล่าความหลงใหลในเรื่องราวที่คุณรักให้ทีมงานรู้จัก <span style={{ color: "#f87171", fontWeight: "700" }}>* จำเป็นต้องกรอก</span>
+          <p style={{ margin: 0, fontSize: "13.5px", color: "rgba(203, 213, 225, 0.8)" }}>
+            ทีมงานจะเก็บรักษาข้อมูลส่วนตัวเป็นความลับ และไม่เผยแพร่ก่อนได้รับอนุญาต
           </p>
         </div>
 
         {!registrationOpen ? (
-          <div
-            style={{
-              ...cardStyle,
-              textAlign: "center",
-              padding: "56px 24px",
-              borderColor: "rgba(239, 68, 68, 0.45)",
-            }}
-          >
+          <div style={{ ...panelStyle, textAlign: "center", padding: "52px 24px", borderColor: "rgba(239, 68, 68, 0.45)" }}>
             <div style={{ fontSize: "48px", marginBottom: "14px" }}>🔒</div>
             <h2 style={{ fontSize: "22px", fontWeight: "800", color: "#fca5a5", marginBottom: "10px" }}>
               ขณะนี้ปิดรับสมัครผู้เข้าแข่งขันแล้ว
@@ -366,15 +355,7 @@ export default function RegisterPage() {
             </Link>
           </div>
         ) : submittedId ? (
-          <div
-            style={{
-              ...cardStyle,
-              textAlign: "center",
-              padding: "48px 26px",
-              borderColor: "rgba(34, 197, 94, 0.5)",
-              boxShadow: "0 0 40px rgba(34, 197, 94, 0.2)",
-            }}
-          >
+          <div style={{ ...panelStyle, textAlign: "center", padding: "48px 26px", borderColor: "rgba(34, 197, 94, 0.5)" }}>
             <div style={{ fontSize: "56px", marginBottom: "14px" }}>🎉</div>
             <h2 style={{ fontSize: "24px", fontWeight: "900", color: "#4ade80", marginBottom: "10px" }}>
               ส่งใบสมัครเรียบร้อยแล้ว!
@@ -437,15 +418,7 @@ export default function RegisterPage() {
         ) : (
           <form onSubmit={handleSubmit}>
             {/* Step Progress Bar */}
-            <div
-              style={{
-                display: "flex",
-                gap: "8px",
-                marginBottom: "22px",
-                overflowX: "auto",
-                paddingBottom: "4px",
-              }}
-            >
+            <div style={{ display: "flex", gap: "8px", marginBottom: "20px", overflowX: "auto", paddingBottom: "4px" }}>
               {visibleSteps.map((s) => {
                 const isActive = step === s.id;
                 const isDone = step > s.id;
@@ -461,11 +434,11 @@ export default function RegisterPage() {
                     }}
                     style={{
                       flex: 1,
-                      minWidth: "125px",
+                      minWidth: "130px",
                       padding: "10px 12px",
                       borderRadius: "12px",
                       background: isActive
-                        ? "linear-gradient(135deg, rgba(0, 229, 255, 0.25) 0%, rgba(0, 119, 182, 0.3) 100%)"
+                        ? "linear-gradient(135deg, rgba(0, 229, 255, 0.24) 0%, rgba(0, 119, 182, 0.3) 100%)"
                         : isDone
                         ? "rgba(16, 185, 129, 0.14)"
                         : "rgba(255, 255, 255, 0.04)",
@@ -513,443 +486,408 @@ export default function RegisterPage() {
 
             {/* STEP 1: ข้อมูลส่วนตัว */}
             {step === 1 && (
-              <div>
-                <div style={{ ...cardStyle, borderLeft: "4px solid #00e5ff" }}>
-                  <h2 style={{ margin: "0 0 6px 0", fontSize: "19px", fontWeight: "900", color: "#00e5ff" }}>
-                    👤 ส่วนที่ 1: ข้อมูลส่วนตัว
+              <div style={panelStyle}>
+                <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "20px" }}>
+                  <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "900", color: "#00e5ff" }}>
+                    👤 ข้อมูลส่วนตัว & หัวข้อที่สมัคร
                   </h2>
-                  <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>
-                    ทีมงานขอให้สัญญาว่าจะไม่นำข้อมูลอื่นใดไปเผยแพร่ ก่อนได้รับอนุญาต
-                  </p>
                 </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ชื่อ นามสกุล <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={helperStyle}>
-                    ให้ระบุคำนำหน้าชื่อ ชื่อจริง นามสกุล แล้ววงเล็บด้วยชื่อเล่นเช่น นายณัฐวัฒน์ วุฒิช่วย (เปเล่)
-                    หรือถ้าไม่ประสงค์ใช้ชื่อจริง นามสกุลจริงสามารถใช้ชื่อ นามสกุลและชื่อเล่นแฝงได้
+                <div style={{ display: "grid", gap: "18px" }}>
+                  <div>
+                    <label style={labelStyle}>
+                      ชื่อ-นามสกุล (วงเล็บชื่อเล่น) <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <div style={hintStyle}>
+                      เช่น นายณัฐวัฒน์ วุฒิช่วย (เปเล่) — หากไม่ประสงค์ใช้ชื่อจริง สามารถใช้ชื่อแฝงได้
+                    </div>
+                    <input
+                      type="text"
+                      value={form.fullName}
+                      onChange={(e) => updateField("fullName", e.target.value)}
+                      placeholder="เช่น นายณัฐวัฒน์ วุฒิช่วย (เปเล่)"
+                      style={inputStyle}
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={form.fullName}
-                    onChange={(e) => updateField("fullName", e.target.value)}
-                    placeholder="เช่น นายณัฐวัฒน์ วุฒิช่วย (เปเล่)"
-                    style={inputStyle}
-                  />
-                </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    วันและเดือนเกิด <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginTop: "8px" }}>
-                    <div>
-                      <div style={{ fontSize: "12px", color: "#94a3b8", marginBottom: "4px" }}>เดือน (MM)</div>
-                      <select
-                        value={form.birthMonth}
-                        onChange={(e) => updateField("birthMonth", e.target.value)}
-                        style={inputStyle}
-                      >
-                        <option value="">-- เลือกเดือน --</option>
+                  <div>
+                    <label style={labelStyle}>
+                      หัวข้อที่ต้องการลงทะเบียน <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={form.topic}
+                      onChange={(e) => updateField("topic", e.target.value)}
+                      placeholder="ระบุหัวข้อแฟนพันธุ์แท้ที่คุณถนัดที่สุด..."
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={labelStyle}>
+                      วัน / เดือน / ปีเกิด <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <div style={hintStyle}>หากไม่ประสงค์ระบุปีเกิด ให้ใส่เครื่องหมาย -</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr 1fr", gap: "10px" }}>
+                      <select value={form.birthDay} onChange={(e) => updateField("birthDay", e.target.value)} style={inputStyle}>
+                        <option value="">วันที่</option>
+                        {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
+                          <option key={d} value={d}>
+                            {Number(d)}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select value={form.birthMonth} onChange={(e) => updateField("birthMonth", e.target.value)} style={inputStyle}>
+                        <option value="">เดือนเกิด</option>
                         {MONTHS.map((m) => (
                           <option key={m.val} value={m.val}>
                             {m.label}
                           </option>
                         ))}
                       </select>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: "12px", color: "#94a3b8", marginBottom: "4px" }}>วัน (DD)</div>
-                      <select
-                        value={form.birthDay}
-                        onChange={(e) => updateField("birthDay", e.target.value)}
+
+                      <input
+                        type="text"
+                        value={form.birthYear}
+                        onChange={(e) => updateField("birthYear", e.target.value)}
+                        placeholder="ปีเกิด (หรือ -)"
                         style={inputStyle}
-                      >
-                        <option value="">-- เลือกวัน --</option>
-                        {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                   </div>
-                </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ปีเกิด <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={helperStyle}>หากไม่ประสงค์บอกปีเกิดให้ใส่ -</div>
-                  <input
-                    type="text"
-                    value={form.birthYear}
-                    onChange={(e) => updateField("birthYear", e.target.value)}
-                    placeholder="เช่น 2545 หรือ -"
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    อาชีพ <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "10px" }}>
-                    {OCCUPATION_OPTIONS.map((opt) => (
-                      <label
-                        key={opt}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "10px",
-                          padding: "10px 14px",
-                          borderRadius: "10px",
-                          background: form.occupation === opt ? "rgba(0, 229, 255, 0.14)" : "rgba(255,255,255,0.03)",
-                          border: form.occupation === opt ? "1px solid #00e5ff" : "1px solid rgba(255,255,255,0.1)",
-                          cursor: "pointer",
-                          fontSize: "14px",
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="occupation"
-                          checked={form.occupation === opt}
-                          onChange={() => updateField("occupation", opt)}
-                        />
-                        <span>{opt}</span>
-                      </label>
-                    ))}
-                    <div
-                      style={{
-                        padding: "10px 14px",
-                        borderRadius: "10px",
-                        background: form.occupation === "Other" ? "rgba(0, 229, 255, 0.14)" : "rgba(255,255,255,0.03)",
-                        border: form.occupation === "Other" ? "1px solid #00e5ff" : "1px solid rgba(255,255,255,0.1)",
-                      }}
-                    >
-                      <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px" }}>
-                        <input
-                          type="radio"
-                          name="occupation"
-                          checked={form.occupation === "Other"}
-                          onChange={() => updateField("occupation", "Other")}
-                        />
-                        <span>Other:</span>
-                      </label>
-                      {form.occupation === "Other" && (
-                        <input
-                          type="text"
-                          value={form.occupationOther}
-                          onChange={(e) => updateField("occupationOther", e.target.value)}
-                          placeholder="โปรดระบุอาชีพของคุณ..."
-                          style={{ ...inputStyle, marginTop: "10px" }}
-                        />
-                      )}
+                  <div>
+                    <label style={labelStyle}>
+                      อาชีพ <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "8px" }}>
+                      {[...OCCUPATION_OPTIONS, "Other"].map((opt) => {
+                        const active = form.occupation === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => updateField("occupation", opt)}
+                            style={{
+                              padding: "9px 14px",
+                              borderRadius: "10px",
+                              fontSize: "13.5px",
+                              fontWeight: active ? "800" : "600",
+                              cursor: "pointer",
+                              background: active ? "rgba(0, 229, 255, 0.2)" : "rgba(255,255,255,0.04)",
+                              border: active ? "1.5px solid #00e5ff" : "1px solid rgba(255,255,255,0.14)",
+                              color: active ? "#00e5ff" : "#e2e8f0",
+                            }}
+                          >
+                            {opt === "Other" ? "อื่นๆ (ระบุ)" : opt}
+                          </button>
+                        );
+                      })}
                     </div>
+                    {form.occupation === "Other" && (
+                      <input
+                        type="text"
+                        value={form.occupationOther}
+                        onChange={(e) => updateField("occupationOther", e.target.value)}
+                        placeholder="โปรดระบุอาชีพของคุณ..."
+                        style={{ ...inputStyle, marginTop: "10px" }}
+                      />
+                    )}
                   </div>
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ลงทะเบียนในหัวข้อใด <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.topic}
-                    onChange={(e) => updateField("topic", e.target.value)}
-                    placeholder="ระบุหัวข้อแฟนพันธุ์แท้ที่คุณต้องการสมัคร..."
-                    style={inputStyle}
-                  />
                 </div>
               </div>
             )}
 
             {/* STEP 2: ข้อมูล SOCIAL ผู้สมัคร */}
             {step === 2 && (
-              <div>
-                <div style={{ ...cardStyle, borderLeft: "4px solid #38bdf8" }}>
-                  <h2 style={{ margin: "0 0 6px 0", fontSize: "19px", fontWeight: "900", color: "#38bdf8" }}>
-                    📱 ส่วนที่ 2: ข้อมูล SOCIAL ผู้สมัคร
+              <div style={panelStyle}>
+                <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "20px" }}>
+                  <h2 style={{ margin: "0 0 4px 0", fontSize: "18px", fontWeight: "900", color: "#38bdf8" }}>
+                    📱 ช่องทางติดต่อ (Social Media)
                   </h2>
-                  <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>
-                    เอาไว้สำหรับติดต่อประสานงานภายในรายการ
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "rgba(255,255,255,0.65)" }}>
+                    สำหรับทีมงานใช้ติดต่อประสานงานนัดสัมภาษณ์และแข่งขัน
                   </p>
                 </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    Facebook <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={helperStyle}>หากใส่เป็นลิงก์ URL จะดีที่สุด</div>
-                  <input
-                    type="text"
-                    value={form.facebook}
-                    onChange={(e) => updateField("facebook", e.target.value)}
-                    placeholder="https://www.facebook.com/..."
-                    style={inputStyle}
-                  />
-                </div>
+                <div style={{ display: "grid", gap: "16px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
+                    <div>
+                      <label style={labelStyle}>
+                        Facebook (แนะนำใส่เป็น URL) <span style={{ color: "#f87171" }}>*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={form.facebook}
+                        onChange={(e) => updateField("facebook", e.target.value)}
+                        placeholder="https://www.facebook.com/..."
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Facebook Fanpage (หากมี)</label>
+                      <input
+                        type="text"
+                        value={form.fanpage}
+                        onChange={(e) => updateField("fanpage", e.target.value)}
+                        placeholder="ชื่อเพจ หรือลิงก์ URL"
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>Facebook Fanpage (หากมี)</label>
-                  <input
-                    type="text"
-                    value={form.fanpage}
-                    onChange={(e) => updateField("fanpage", e.target.value)}
-                    placeholder="ชื่อเพจ หรือลิงก์ URL (ถ้ามี)"
-                    style={inputStyle}
-                  />
-                </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
+                    <div>
+                      <label style={labelStyle}>
+                        Instagram <span style={{ color: "#f87171" }}>*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={form.instagram}
+                        onChange={(e) => updateField("instagram", e.target.value)}
+                        placeholder="@username หรือลิงก์ IG"
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Line ID</label>
+                      <input
+                        type="text"
+                        value={form.lineId}
+                        onChange={(e) => updateField("lineId", e.target.value)}
+                        placeholder="ระบุ Line ID ของคุณ"
+                        style={inputStyle}
+                      />
+                    </div>
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>Line ID</label>
-                  <input
-                    type="text"
-                    value={form.lineId}
-                    onChange={(e) => updateField("lineId", e.target.value)}
-                    placeholder="ระบุ Line ID ของคุณ"
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    Instagram <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={form.instagram}
-                    onChange={(e) => updateField("instagram", e.target.value)}
-                    placeholder="@username หรือลิงก์ Instagram"
-                    style={inputStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>กลุ่ม/ชุมชน ออนไลน์อื่นๆ ที่เป็นสมาชิก</label>
-                  <textarea
-                    value={form.communities}
-                    onChange={(e) => updateField("communities", e.target.value)}
-                    placeholder="เช่น กลุ่ม Facebook, Discord, OpenChat ฯลฯ"
-                    style={textareaStyle}
-                  />
+                  <div>
+                    <label style={labelStyle}>กลุ่ม / ชุมชนออนไลน์อื่นๆ ที่เป็นสมาชิก</label>
+                    <textarea
+                      value={form.communities}
+                      onChange={(e) => updateField("communities", e.target.value)}
+                      placeholder="เช่น กลุ่ม Facebook, Discord, OpenChat ฯลฯ"
+                      style={textareaStyle}
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
             {/* STEP 3: ข้อมูลหัวข้อที่สมัคร */}
             {step === 3 && (
-              <div>
-                <div style={{ ...cardStyle, borderLeft: "4px solid #ffd700" }}>
-                  <h2 style={{ margin: "0 0 6px 0", fontSize: "19px", fontWeight: "900", color: "#ffd700" }}>
-                    🏆 ส่วนที่ 3: ข้อมูลหัวข้อที่สมัคร
+              <div style={panelStyle}>
+                <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "20px" }}>
+                  <h2 style={{ margin: "0 0 4px 0", fontSize: "18px", fontWeight: "900", color: "#ffd700" }}>
+                    🏆 ข้อมูลเกี่ยวกับหัวข้อที่สมัคร
                   </h2>
-                  <p style={{ margin: 0, fontSize: "13px", color: "rgba(255,255,255,0.7)" }}>
-                    ในฟอร์มนี้เราจะถามคำถามแบบสบายๆ ให้คุณตอบในเรื่องราวที่คุณชอบ
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "rgba(255,255,255,0.65)" }}>
+                    ตอบแบบสบายๆ ให้ทีมงานได้รู้จักความชอบและความรู้ของคุณ
                   </p>
                 </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    อธิบายความคลั่งไคล้ หรือวีรกรรมที่เคยทำ เกี่ยวกับหัวข้อที่สมัคร <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.passionStory}
-                    onChange={(e) => updateField("passionStory", e.target.value)}
-                    placeholder="เล่าเรื่องราวความคลั่งไคล้หรือวีรกรรมของคุณ..."
-                    style={textareaStyle}
-                  />
-                </div>
+                <div style={{ display: "grid", gap: "18px" }}>
+                  <div>
+                    <label style={labelStyle}>
+                      อธิบายความคลั่งไคล้ หรือวีรกรรมที่เคยทำเกี่ยวกับหัวข้อนี้ <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.passionStory}
+                      onChange={(e) => updateField("passionStory", e.target.value)}
+                      placeholder="เล่าความคลั่งไคล้หรือวีรกรรมของคุณ..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    บอกชื่อบุคคล หรือเรื่องราวที่เกี่ยวข้องกับหัวข้อที่สมัคร ที่คุณสนใจ หรือชื่นชอบมากที่สุด พร้อมอธิบาย (อย่างน้อย 2-3 อย่าง){" "}
-                    <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.favoriteStories}
-                    onChange={(e) => updateField("favoriteStories", e.target.value)}
-                    placeholder="ระบุอย่างน้อย 2-3 อย่าง พร้อมคำอธิบาย..."
-                    style={textareaStyle}
-                  />
-                </div>
+                  <div>
+                    <label style={labelStyle}>
+                      บุคคล หรือเรื่องราวที่ชื่นชอบมากที่สุด พร้อมคำอธิบาย (อย่างน้อย 2-3 อย่าง) <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.favoriteStories}
+                      onChange={(e) => updateField("favoriteStories", e.target.value)}
+                      placeholder="ระบุอย่างน้อย 2-3 อย่าง พร้อมคำอธิบาย..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    แหล่งข้อมูลที่ใช้ค้นคว้าหรืออ้างอิงเกี่ยวกับหัวข้อที่สมัคร <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.references}
-                    onChange={(e) => updateField("references", e.target.value)}
-                    placeholder="หนังสือ เว็บไซต์ ช่องทาง หรือแหล่งอ้างอิงที่ใช้ค้นคว้า..."
-                    style={textareaStyle}
-                  />
-                </div>
+                  <div>
+                    <label style={labelStyle}>
+                      แหล่งข้อมูลที่ใช้ค้นคว้าหรืออ้างอิง <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.references}
+                      onChange={(e) => updateField("references", e.target.value)}
+                      placeholder="หนังสือ เว็บไซต์ ช่องทาง หรือแหล่งอ้างอิงที่ใช้..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>ของสะสมเกี่ยวกับหัวข้อที่สมัคร (ถ้ามี)</label>
-                  <textarea
-                    value={form.collections}
-                    onChange={(e) => updateField("collections", e.target.value)}
-                    placeholder="ระบุของสะสมที่คุณมี (ถ้ามี)..."
-                    style={textareaStyle}
-                  />
-                </div>
+                  <div>
+                    <label style={labelStyle}>ของสะสมเกี่ยวกับหัวข้อที่สมัคร (ถ้ามี)</label>
+                    <textarea
+                      value={form.collections}
+                      onChange={(e) => updateField("collections", e.target.value)}
+                      placeholder="ระบุของสะสมที่คุณมี..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ข้อมูลเกี่ยวกับหัวข้อที่สมัคร ที่คุณคิดว่าคนอื่นไม่รู้ <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.secretTrivia}
-                    onChange={(e) => updateField("secretTrivia", e.target.value)}
-                    placeholder="เกร็ดความรู้ลับๆ หรือข้อมูลเชิงลึก..."
-                    style={textareaStyle}
-                  />
-                </div>
+                  <div>
+                    <label style={labelStyle}>
+                      เกร็ดความรู้หรือข้อมูลที่คิดว่าคนอื่นไม่รู้ <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.secretTrivia}
+                      onChange={(e) => updateField("secretTrivia", e.target.value)}
+                      placeholder="ข้อมูลเชิงลึกหรือเกร็ดลับเฉพาะตัว..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ความใฝ่ฝันสูงสุดเกี่ยวกับเรื่องราวที่สมัคร <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.ultimateDream}
-                    onChange={(e) => updateField("ultimateDream", e.target.value)}
-                    placeholder="ความฝันสูงสุดของคุณเกี่ยวกับหัวข้อนี้..."
-                    style={textareaStyle}
-                  />
-                </div>
+                  <div>
+                    <label style={labelStyle}>
+                      ความใฝ่ฝันสูงสุดเกี่ยวกับเรื่องราวที่สมัคร <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.ultimateDream}
+                      onChange={(e) => updateField("ultimateDream", e.target.value)}
+                      placeholder="ความฝันสูงสุดของคุณ..."
+                      style={textareaStyle}
+                    />
+                  </div>
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    เหตุผลที่ทีมงานจะต้องเลือกคุณเข้าร่วมการแข่งขันในรายการ <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.whyChooseMe}
-                    onChange={(e) => updateField("whyChooseMe", e.target.value)}
-                    placeholder="บอกเหตุผลที่ทำให้คุณโดดเด่นและพร้อมสำหรับเวทีนี้..."
-                    style={textareaStyle}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* STEP 4: ข้อมูลอื่นๆ ที่น่าสนใจ */}
-            {step === 4 && (
-              <div>
-                <div style={{ ...cardStyle, borderLeft: "4px solid #c084fc" }}>
-                  <h2 style={{ margin: "0 0 6px 0", fontSize: "19px", fontWeight: "900", color: "#c084fc" }}>
-                    ✨ ส่วนที่ 4: ข้อมูลอื่นๆ ที่น่าสนใจหรือคิดว่าเราควรต้องสนใจ
-                  </h2>
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>ความสามารถพิเศษ และความสนใจในด้านอื่นๆ</label>
-                  <textarea
-                    value={form.talents}
-                    onChange={(e) => updateField("talents", e.target.value)}
-                    placeholder="ระบุความสามารถพิเศษหรือความสนใจด้านอื่นๆ..."
-                    style={textareaStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>งานอดิเรก / กิจกรรมที่ชื่นชอบ</label>
-                  <textarea
-                    value={form.hobbies}
-                    onChange={(e) => updateField("hobbies", e.target.value)}
-                    placeholder="ระบุงานอดิเรกหรือกิจกรรมที่ชอบทำ..."
-                    style={textareaStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    สิ่งที่อยากบอกทีมงานเพิ่มเติม <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <textarea
-                    value={form.additionalNotes}
-                    onChange={(e) => updateField("additionalNotes", e.target.value)}
-                    placeholder="ข้อความถึงทีมงาน..."
-                    style={textareaStyle}
-                  />
-                </div>
-
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    เคยเข้าร่วมรายการแฟนพันธุ์แท้หรือไม่ <span style={{ color: "#f87171" }}>*</span>
-                  </label>
-                  <div style={helperStyle}>หมายถึงแบบฉบับของจริงหรือของบริษัท Workpoint Entertainment จำกัด</div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "8px" }}>
-                    {["เคย", "ไม่เคย"].map((opt) => (
-                      <label
-                        key={opt}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "10px",
-                          padding: "11px 14px",
-                          borderRadius: "10px",
-                          background: form.joinedRealShow === opt ? "rgba(0, 229, 255, 0.14)" : "rgba(255,255,255,0.03)",
-                          border: form.joinedRealShow === opt ? "1px solid #00e5ff" : "1px solid rgba(255,255,255,0.1)",
-                          cursor: "pointer",
-                          fontSize: "14px",
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="joinedRealShow"
-                          checked={form.joinedRealShow === opt}
-                          onChange={() => updateField("joinedRealShow", opt)}
-                        />
-                        <span>{opt}</span>
-                      </label>
-                    ))}
+                  <div>
+                    <label style={labelStyle}>
+                      เหตุผลที่ทีมงานจะต้องเลือกคุณเข้าร่วมการแข่งขัน <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.whyChooseMe}
+                      onChange={(e) => updateField("whyChooseMe", e.target.value)}
+                      placeholder="จุดเด่นและความพร้อมของคุณ..."
+                      style={textareaStyle}
+                    />
                   </div>
                 </div>
+              </div>
+            )}
 
-                <div style={cardStyle}>
-                  <label style={labelStyle}>
-                    ถ้าคุณจะออกคำถามในหัวข้อของคุณ คุณจะถามอะไร คำตอบคืออะไร เพราะอะไรถึงได้คำตอบนี้ ขออย่างน้อย 2 ข้อ
-                  </label>
-                  <textarea
-                    value={form.sampleQuestions}
-                    onChange={(e) => updateField("sampleQuestions", e.target.value)}
-                    placeholder="ข้อ 1: คำถาม... / คำตอบ... / เหตุผล...&#10;ข้อ 2: คำถาม... / คำตอบ... / เหตุผล..."
-                    style={{ ...textareaStyle, minHeight: "140px" }}
-                  />
+            {/* STEP 4: ข้อมูลอื่นๆ & คำถาม */}
+            {step === 4 && (
+              <div style={panelStyle}>
+                <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "20px" }}>
+                  <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "900", color: "#c084fc" }}>
+                    ✨ ข้อมูลอื่นๆ & ตัวอย่างคำถาม
+                  </h2>
+                </div>
+
+                <div style={{ display: "grid", gap: "18px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
+                    <div>
+                      <label style={labelStyle}>ความสามารถพิเศษ / ความสนใจด้านอื่นๆ</label>
+                      <textarea
+                        value={form.talents}
+                        onChange={(e) => updateField("talents", e.target.value)}
+                        placeholder="ความสามารถพิเศษ..."
+                        style={textareaStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>งานอดิเรก / กิจกรรมที่ชื่นชอบ</label>
+                      <textarea
+                        value={form.hobbies}
+                        onChange={(e) => updateField("hobbies", e.target.value)}
+                        placeholder="งานอดิเรก..."
+                        style={textareaStyle}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={labelStyle}>
+                      สิ่งที่อยากบอกทีมงานเพิ่มเติม <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <textarea
+                      value={form.additionalNotes}
+                      onChange={(e) => updateField("additionalNotes", e.target.value)}
+                      placeholder="ข้อความถึงทีมงาน..."
+                      style={textareaStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={labelStyle}>
+                      เคยเข้าร่วมรายการแฟนพันธุ์แท้ (ฉบับจริง Workpoint) หรือไม่ <span style={{ color: "#f87171" }}>*</span>
+                    </label>
+                    <div style={{ display: "flex", gap: "10px", marginTop: "8px" }}>
+                      {["เคย", "ไม่เคย"].map((opt) => {
+                        const active = form.joinedRealShow === opt;
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => updateField("joinedRealShow", opt)}
+                            style={{
+                              flex: 1,
+                              padding: "11px 16px",
+                              borderRadius: "10px",
+                              fontSize: "14px",
+                              fontWeight: active ? "800" : "600",
+                              cursor: "pointer",
+                              background: active ? "rgba(0, 229, 255, 0.2)" : "rgba(255,255,255,0.04)",
+                              border: active ? "1.5px solid #00e5ff" : "1px solid rgba(255,255,255,0.14)",
+                              color: active ? "#00e5ff" : "#e2e8f0",
+                            }}
+                          >
+                            {opt === "เคย" ? "✅ เคยเข้าร่วม" : "⭕ ไม่เคย"}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={labelStyle}>
+                      ถ้าคุณจะออกคำถามในหัวข้อของคุณ จะถามอะไร คำตอบคืออะไร และเพราะอะไร (อย่างน้อย 2 ข้อ)
+                    </label>
+                    <textarea
+                      value={form.sampleQuestions}
+                      onChange={(e) => updateField("sampleQuestions", e.target.value)}
+                      placeholder="ข้อ 1: คำถาม... / คำตอบ... / เหตุผล...&#10;ข้อ 2: คำถาม... / คำตอบ... / เหตุผล..."
+                      style={{ ...textareaStyle, minHeight: "130px" }}
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* STEP 5: ประวัติ Workpoint (แสดงเมื่อตอบว่า "เคย") */}
+            {/* STEP 5: ประวัติ Workpoint */}
             {step === 5 && (
-              <div>
-                <div style={{ ...cardStyle, borderLeft: "4px solid #f59e0b" }}>
-                  <h2 style={{ margin: "0 0 6px 0", fontSize: "19px", fontWeight: "900", color: "#fbbf24" }}>
-                    📺 ส่วนที่ 5: หัวข้อและปีที่เคยลงแข่งแฟนพันธุ์แท้ของบริษัท Workpoint Entertainment จำกัด
+              <div style={panelStyle}>
+                <div style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "14px", marginBottom: "20px" }}>
+                  <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "900", color: "#fbbf24" }}>
+                    📺 ประวัติการลงแข่งแฟนพันธุ์แท้ (Workpoint)
                   </h2>
                 </div>
 
-                <div style={cardStyle}>
+                <div>
                   <label style={labelStyle}>
                     หัวข้อและปีที่เคยลงแข่งแฟนพันธุ์แท้ของบริษัท Workpoint Entertainment จำกัด
                   </label>
-                  <div style={helperStyle}>(จากข้อที่แล้ว) หากเคย กรุณาระบุหัวข้อและปีที่เคยลงแข่ง</div>
+                  <div style={hintStyle}>กรุณาระบุหัวข้อและปี พ.ศ. ที่เคยเข้าร่วม</div>
                   <textarea
                     value={form.previousWorkpointTopicYear}
                     onChange={(e) => updateField("previousWorkpointTopicYear", e.target.value)}
                     placeholder="เช่น แฟนพันธุ์แท้... ปี พ.ศ. ..."
-                    style={textareaStyle}
+                    style={{ ...textareaStyle, minHeight: "130px" }}
                   />
                 </div>
               </div>
             )}
 
             {/* Navigation Buttons */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginTop: "24px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginTop: "22px" }}>
               {step > 1 ? (
                 <button
                   type="button"
@@ -968,7 +906,9 @@ export default function RegisterPage() {
                   ⬅️ ย้อนกลับ
                 </button>
               ) : (
-                <div />
+                <span style={{ fontSize: "12px", color: "rgba(148, 163, 184, 0.7)" }}>
+                  💾 บันทึกร่างในเบราว์เซอร์อัตโนมัติ
+                </span>
               )}
 
               {!isFinalStep ? (
