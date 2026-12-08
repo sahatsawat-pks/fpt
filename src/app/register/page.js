@@ -74,6 +74,9 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState(null);
   const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [registerBadge, setRegisterBadge] = useState("FAN OF THE YEAR 2026 • AUDITION");
+  const [registerTitle, setRegisterTitle] = useState("รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026");
+  const [registerSubtitle, setRegisterSubtitle] = useState("ทีมงานจะเก็บรักษาข้อมูลส่วนตัวเป็นความลับ และไม่เผยแพร่ก่อนได้รับอนุญาต");
 
   useEffect(() => {
     try {
@@ -89,8 +92,11 @@ export default function RegisterPage() {
     fetch("/api/applications?public=1", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.registrationOpen !== undefined) {
-          setRegistrationOpen(Boolean(data.registrationOpen));
+        if (data) {
+          if (data.registrationOpen !== undefined) setRegistrationOpen(Boolean(data.registrationOpen));
+          if (data.registerBadge !== undefined) setRegisterBadge(data.registerBadge);
+          if (data.registerTitle !== undefined) setRegisterTitle(data.registerTitle);
+          if (data.registerSubtitle !== undefined) setRegisterSubtitle(data.registerSubtitle);
         }
       })
       .catch(() => {});
@@ -306,28 +312,32 @@ export default function RegisterPage() {
       <main style={{ maxWidth: "820px", margin: "0 auto", padding: "30px 18px 0" }}>
         {/* Hero Title */}
         <div style={{ textAlign: "center", marginBottom: "26px" }}>
-          <div
-            style={{
-              display: "inline-block",
-              padding: "4px 14px",
-              borderRadius: "20px",
-              background: "rgba(255, 215, 0, 0.12)",
-              border: "1px solid rgba(255, 215, 0, 0.4)",
-              color: "#ffd700",
-              fontSize: "11.5px",
-              fontWeight: "800",
-              letterSpacing: "1px",
-              marginBottom: "10px",
-            }}
-          >
-            FAN OF THE YEAR 2026 • AUDITION
-          </div>
+          {registerBadge && (
+            <div
+              style={{
+                display: "inline-block",
+                padding: "4px 14px",
+                borderRadius: "20px",
+                background: "rgba(255, 215, 0, 0.12)",
+                border: "1px solid rgba(255, 215, 0, 0.4)",
+                color: "#ffd700",
+                fontSize: "11.5px",
+                fontWeight: "800",
+                letterSpacing: "1px",
+                marginBottom: "10px",
+              }}
+            >
+              {registerBadge}
+            </div>
+          )}
           <h1 style={{ fontSize: "28px", fontWeight: "900", color: "#ffffff", margin: "0 0 8px 0" }}>
-            รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026
+            {registerTitle || "รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026"}
           </h1>
-          <p style={{ margin: 0, fontSize: "13.5px", color: "rgba(203, 213, 225, 0.8)" }}>
-            ทีมงานจะเก็บรักษาข้อมูลส่วนตัวเป็นความลับ และไม่เผยแพร่ก่อนได้รับอนุญาต
-          </p>
+          {registerSubtitle && (
+            <p style={{ margin: 0, fontSize: "13.5px", color: "rgba(203, 213, 225, 0.8)", whiteSpace: "pre-line" }}>
+              {registerSubtitle}
+            </p>
+          )}
         </div>
 
         {!registrationOpen ? (

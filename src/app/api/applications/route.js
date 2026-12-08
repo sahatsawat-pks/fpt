@@ -45,6 +45,22 @@ function readSettings() {
   return {};
 }
 
+function writeSettingsLocal(data) {
+  try {
+    const dir = path.dirname(SETTINGS_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(SETTINGS_FILE, JSON.stringify(data, null, 2), "utf-8");
+  } catch (err) {
+    if (err.code !== "EROFS") {
+      console.error("Error writing local settings:", err);
+    }
+  }
+}
+
+const DEFAULT_REGISTER_BADGE = "FAN OF THE YEAR 2026 • AUDITION";
+const DEFAULT_REGISTER_TITLE = "รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026";
+const DEFAULT_REGISTER_SUBTITLE = "ทีมงานจะเก็บรักษาข้อมูลส่วนตัวเป็นความลับ และไม่เผยแพร่ก่อนได้รับอนุญาต";
+
 async function authorizeAdmin(req) {
   const authHeader = req.headers.get("authorization") || "";
   const headerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -71,10 +87,13 @@ export async function GET(req) {
     const url = new URL(req.url);
     const settings = await getKVData("fpt_settings", readSettings);
     const registrationOpen = settings ? settings.registrationOpen !== false : true;
+    const registerBadge = settings?.registerBadge || DEFAULT_REGISTER_BADGE;
+    const registerTitle = settings?.registerTitle || DEFAULT_REGISTER_TITLE;
+    const registerSubtitle = settings?.registerSubtitle || DEFAULT_REGISTER_SUBTITLE;
 
     if (url.searchParams.get("public") === "1") {
       return NextResponse.json(
-        { success: true, registrationOpen },
+        { success: true, registrationOpen, registerBadge, registerTitle, registerSubtitle },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -91,7 +110,7 @@ export async function GET(req) {
     const list = Array.isArray(apps) ? apps : [];
 
     return NextResponse.json(
-      { success: true, data: list, registrationOpen },
+      { success: true, data: list, registrationOpen, registerBadge, registerTitle, registerSubtitle },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
@@ -248,6 +267,50 @@ export async function PATCH(req) {
     }
 
     const body = await req.json();
+
+    // Main Admin: update registration form header text & open/close status
+    if (body.action === "update_register_config") {
+      const isMainAdmin = Boolean(
+        adminUser.username === "admin" || adminUser.permissions?.main?.isMainAdmin
+      );
+      if (!isMainAdmin) {
+        return NextResponse.json(
+          { success: false, error: "เฉพาะ Main Admin เท่านั้นที่สามารถแก้ไขข้อความหน้าแบบฟอร์มรับสมัครได้" },
+          { status: 403 }
+        );
+      }
+
+      const currentSettings = (await getKVData("fpt_settings", readSettings)) || {};
+      const nextSettings = {
+        ...currentSettings,
+        registerBadge:
+          body.registerBadge !== undefined
+            ? String(body.registerBadge).trim()
+            : currentSettings.registerBadge || DEFAULT_REGISTER_BADGE,
+        registerTitle:
+          body.registerTitle !== undefined
+            ? String(body.registerTitle).trim()
+            : currentSettings.registerTitle || DEFAULT_REGISTER_TITLE,
+        registerSubtitle:
+          body.registerSubtitle !== undefined
+            ? String(body.registerSubtitle).trim()
+            : currentSettings.registerSubtitle || DEFAULT_REGISTER_SUBTITLE,
+        registrationOpen:
+          body.registrationOpen !== undefined
+            ? Boolean(body.registrationOpen)
+            : currentSettings.registrationOpen !== false,
+      };
+
+      await saveKVData("fpt_settings", nextSettings, writeSettingsLocal);
+      return NextResponse.json({
+        success: true,
+        registerBadge: nextSettings.registerBadge,
+        registerTitle: nextSettings.registerTitle,
+        registerSubtitle: nextSettings.registerSubtitle,
+        registrationOpen: nextSettings.registrationOpen,
+      });
+    }
+
     if (!body.id) {
       return NextResponse.json({ success: false, error: "ไม่พบรหัสใบสมัคร" }, { status: 400 });
     }

@@ -67,6 +67,11 @@ export default function AdminPage() {
   const [savingApp, setSavingApp] = useState(false);
   const [appSearch, setAppSearch] = useState("");
   const [appStatusFilter, setAppStatusFilter] = useState("all");
+  const [registerBadge, setRegisterBadge] = useState("FAN OF THE YEAR 2026 • AUDITION");
+  const [registerTitle, setRegisterTitle] = useState("รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026");
+  const [registerSubtitle, setRegisterSubtitle] = useState("ทีมงานจะเก็บรักษาข้อมูลส่วนตัวเป็นความลับ และไม่เผยแพร่ก่อนได้รับอนุญาต");
+  const [registrationOpen, setRegistrationOpen] = useState(true);
+  const [savingRegisterConfig, setSavingRegisterConfig] = useState(false);
   const [pollSubTab, setPollSubTab] = useState("poll"); // 'poll' | 'fav_fan'
   const [gamePassword, setGamePassword] = useState("fanpantae_2026");
   const [adminPassword, setAdminPassword] = useState("admin_fan_2026");
@@ -311,11 +316,46 @@ export default function AdminPage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setApplications(json.data);
+        if (json.registerBadge !== undefined) setRegisterBadge(json.registerBadge);
+        if (json.registerTitle !== undefined) setRegisterTitle(json.registerTitle);
+        if (json.registerSubtitle !== undefined) setRegisterSubtitle(json.registerSubtitle);
+        if (json.registrationOpen !== undefined) setRegistrationOpen(Boolean(json.registrationOpen));
       }
     } catch (e) {
       console.error("Failed to load applications:", e);
     } finally {
       setLoadingApps(false);
+    }
+  };
+
+  const handleSaveRegisterConfig = async () => {
+    if (!token) return;
+    setSavingRegisterConfig(true);
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: "update_register_config",
+          registerBadge,
+          registerTitle,
+          registerSubtitle,
+          registrationOpen,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        showToast("บันทึกข้อความและสถานะหน้าแบบฟอร์มรับสมัครเรียบร้อยแล้ว");
+      } else {
+        showToast(json.error || "บันทึกไม่สำเร็จ", "error");
+      }
+    } catch (e) {
+      showToast("เกิดข้อผิดพลาดในการบันทึก", "error");
+    } finally {
+      setSavingRegisterConfig(false);
     }
   };
 
@@ -4934,6 +4974,86 @@ export default function AdminPage() {
                     </select>
                   </div>
                 </div>
+
+                {/* Main Admin: Registration Form Header Settings */}
+                {(user?.isMainAdmin || user?.username === "admin") && (
+                  <div
+                    style={{
+                      background: "rgba(10, 20, 38, 0.9)",
+                      border: "1px solid rgba(255, 215, 0, 0.35)",
+                      borderRadius: "14px",
+                      padding: "16px 20px",
+                      marginBottom: "18px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "12px" }}>
+                      <div style={{ fontSize: "14px", fontWeight: "800", color: "#ffd700" }}>
+                        ⚙️ ตั้งค่าข้อความหัวข้อหน้าแบบฟอร์มรับสมัคร (/register) — เฉพาะ Main Admin
+                      </div>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", fontWeight: "700", color: registrationOpen ? "#4ade80" : "#fca5a5", cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={registrationOpen}
+                          onChange={(e) => setRegistrationOpen(e.target.checked)}
+                        />
+                        <span>{registrationOpen ? "🟢 เปิดรับสมัครอยู่" : "🔴 ปิดรับสมัคร"}</span>
+                      </label>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginBottom: "10px" }}>
+                      <div>
+                        <div style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.65)", marginBottom: "4px" }}>ป้ายด้านบน (Badge)</div>
+                        <input
+                          type="text"
+                          value={registerBadge}
+                          onChange={(e) => setRegisterBadge(e.target.value)}
+                          placeholder="AUDITION APPLICATION 2026"
+                          style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", background: "#050b14", border: "1px solid rgba(255,215,0,0.3)", color: "#ffd700", fontSize: "13px", fontWeight: "700" }}
+                        />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.65)", marginBottom: "4px" }}>หัวข้อหลัก (Title)</div>
+                        <input
+                          type="text"
+                          value={registerTitle}
+                          onChange={(e) => setRegisterTitle(e.target.value)}
+                          placeholder="รับสมัครผู้เข้าแข่งขันแฟนพันธุ์แท้ 2026"
+                          style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", background: "#050b14", border: "1px solid rgba(0,229,255,0.3)", color: "#ffffff", fontSize: "13px", fontWeight: "700" }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "flex-end" }}>
+                      <div style={{ flex: 1, minWidth: "240px" }}>
+                        <div style={{ fontSize: "11.5px", color: "rgba(255,255,255,0.65)", marginBottom: "4px" }}>คำอธิบายใต้หัวข้อ (Subtitle)</div>
+                        <input
+                          type="text"
+                          value={registerSubtitle}
+                          onChange={(e) => setRegisterSubtitle(e.target.value)}
+                          placeholder="กรอกข้อมูลและเล่าความหลงใหลในเรื่องราวที่คุณรักให้ทีมงานรู้จัก"
+                          style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", background: "#050b14", border: "1px solid rgba(0,229,255,0.3)", color: "#e2e8f0", fontSize: "13px" }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleSaveRegisterConfig}
+                        disabled={savingRegisterConfig}
+                        style={{
+                          padding: "9px 18px",
+                          borderRadius: "8px",
+                          background: "linear-gradient(135deg, #ffd700 0%, #ff8800 100%)",
+                          border: "none",
+                          color: "#030812",
+                          fontSize: "13px",
+                          fontWeight: "800",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {savingRegisterConfig ? "⏳ กำลังบันทึก..." : "💾 บันทึกการตั้งค่าฟอร์ม"}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Applications Table */}
                 <div style={{ background: "rgba(10, 20, 38, 0.95)", border: "1px solid rgba(168, 85, 247, 0.25)", borderRadius: "14px", overflow: "hidden" }}>
