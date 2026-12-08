@@ -259,6 +259,47 @@ export async function PATCH(req) {
       return NextResponse.json({ success: false, error: "ไม่พบใบสมัครที่ระบุ" }, { status: 404 });
     }
 
+    // Committee Vote action (pass / fail / undecided)
+    if (body.action === "vote") {
+      const canVote = Boolean(
+        adminUser.username === "admin" ||
+          adminUser.permissions?.main?.isMainAdmin ||
+          adminUser.permissions?.main?.canVoteApplications
+      );
+      if (!canVote) {
+        return NextResponse.json(
+          { success: false, error: "คุณไม่มีสิทธิ์ตัดสินใจ (Vote) ใบสมัคร กรุณาติดต่อ Main Admin" },
+          { status: 403 }
+        );
+      }
+
+      const validDecisions = ["pass", "fail", "undecided"];
+      if (!validDecisions.includes(body.decision)) {
+        return NextResponse.json({ success: false, error: "ค่าตัดสินใจไม่ถูกต้อง" }, { status: 400 });
+      }
+
+      const votes = { ...(currentList[idx].votes || {}) };
+      votes[adminUser.username] = {
+        username: adminUser.username,
+        name: adminUser.name || adminUser.username,
+        decision: body.decision,
+        comment: body.comment !== undefined ? String(body.comment).trim() : (votes[adminUser.username]?.comment || ""),
+        updatedAt: new Date().toISOString(),
+      };
+
+      currentList[idx] = {
+        ...currentList[idx],
+        votes,
+      };
+
+      await saveKVData(KV_KEY, currentList, writeLocalApplications);
+      return NextResponse.json({
+        success: true,
+        data: currentList,
+        updated: currentList[idx],
+      });
+    }
+
     const validStatuses = ["pending", "passed", "rejected"];
     const nextStatus = validStatuses.includes(body.status) ? body.status : currentList[idx].status;
 

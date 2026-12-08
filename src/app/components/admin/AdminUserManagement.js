@@ -20,6 +20,7 @@ export default function AdminUserManagement({
   const [inputName, setInputName] = useState("");
   const [inputPassword, setInputPassword] = useState("");
   const [inputRole, setInputRole] = useState("admin");
+  const [inputCanVoteApplications, setInputCanVoteApplications] = useState(false);
   const [checkingUser, setCheckingUser] = useState(false);
   const [existingUserFound, setExistingUserFound] = useState(null); // null | { username, name, sections }
   const [savingUser, setSavingUser] = useState(false);
@@ -135,6 +136,7 @@ export default function AdminUserManagement({
             password: inputPassword.trim() || undefined,
             role: inputRole,
             isMainAdmin: inputRole === "main_admin",
+            canVoteApplications: inputRole === "main_admin" ? true : inputCanVoteApplications,
           },
         }),
       });
@@ -146,6 +148,7 @@ export default function AdminUserManagement({
         setInputName("");
         setInputPassword("");
         setInputRole("admin");
+        setInputCanVoteApplications(false);
         setExistingUserFound(null);
         fetchUsers();
       } else {
@@ -229,6 +232,33 @@ export default function AdminUserManagement({
       const data = await res.json();
       if (data.success) {
         showNotification(data.message || `ปรับบทบาทเป็น ${newRole} สำเร็จ`);
+        fetchUsers();
+      } else {
+        showNotification(data.error || "เกิดข้อผิดพลาด");
+      }
+    } catch (e) {
+      showNotification("เกิดข้อผิดพลาดในการเชื่อมต่อ");
+    }
+  };
+
+  // Toggle application vote permission
+  const handleToggleVoteApplications = async (targetUser) => {
+    const nextVal = !targetUser.canVoteApplications;
+    try {
+      const res = await fetch("/api/admin-session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggle_vote_applications",
+          token,
+          section,
+          username: targetUser.username,
+          canVoteApplications: nextVal,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        showNotification(data.message || "อัปเดตสิทธิ์ตัดสินใจใบสมัครสำเร็จ");
         fetchUsers();
       } else {
         showNotification(data.error || "เกิดข้อผิดพลาด");
@@ -336,6 +366,7 @@ export default function AdminUserManagement({
               setInputName("");
               setInputPassword("");
               setInputRole("admin");
+              setInputCanVoteApplications(false);
               setExistingUserFound(null);
               setModalError("");
               setShowAddModal(true);
@@ -487,6 +518,31 @@ export default function AdminUserManagement({
                         <td style={{ padding: "12px 16px", textAlign: "right" }}>
                           {currentUser?.isMainAdmin && (
                             <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                              {section === "main" && !isSuper && !u.isMainAdmin && u.role !== "maintainer" && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleVoteApplications(u)}
+                                  title="เปิด/ปิดสิทธิ์ตัดสินใจ (Vote) ใบสมัครผู้เข้าแข่งขัน"
+                                  style={{
+                                    padding: "4px 10px",
+                                    borderRadius: "6px",
+                                    border: u.canVoteApplications
+                                      ? "1px solid rgba(52, 211, 153, 0.5)"
+                                      : "1px solid rgba(255, 255, 255, 0.18)",
+                                    background: u.canVoteApplications
+                                      ? "rgba(16, 185, 129, 0.18)"
+                                      : "rgba(255, 255, 255, 0.05)",
+                                    color: u.canVoteApplications ? "#6ee7b7" : "rgba(255, 255, 255, 0.55)",
+                                    fontSize: "11.5px",
+                                    fontWeight: "700",
+                                    cursor: "pointer",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {u.canVoteApplications ? "🗳️ Vote ใบสมัคร: เปิด" : "🗳️ Vote ใบสมัคร: ปิด"}
+                                </button>
+                              )}
+
                               {!isSuper && (
                                 <select
                                   value={u.role || (u.isMainAdmin ? "main_admin" : "admin")}
@@ -826,6 +882,32 @@ export default function AdminUserManagement({
                 <div style={{ fontSize: "11px", color: "rgba(255,255,255,0.5)", marginTop: "6px", lineHeight: "1.5" }}>
                   💡 Maintainer จะไม่สามารถดูผลโหวต, ดูใบสมัคร หรือแก้ไขข้อมูลผู้เข้าแข่งขันได้ แต่สามารถเปลี่ยน Path รูปและจัดการตารางแข่งขันได้
                 </div>
+
+                {section === "main" && inputRole === "admin" && (
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      marginTop: "12px",
+                      padding: "10px 12px",
+                      borderRadius: "8px",
+                      background: inputCanVoteApplications ? "rgba(16, 185, 129, 0.14)" : "rgba(255,255,255,0.04)",
+                      border: inputCanVoteApplications ? "1px solid rgba(52, 211, 153, 0.5)" : "1px solid rgba(255,255,255,0.14)",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                      color: inputCanVoteApplications ? "#6ee7b7" : "#e2e8f0",
+                      fontWeight: "700",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={inputCanVoteApplications}
+                      onChange={(e) => setInputCanVoteApplications(e.target.checked)}
+                    />
+                    <span>🗳️ ให้สิทธิ์ตัดสินใจ (Vote) ใบสมัครผู้เข้าแข่งขัน (ผ่าน / ไม่ผ่าน / ยังไม่ตัดสินใจ)</span>
+                  </label>
+                )}
               </div>
 
               {modalError && (

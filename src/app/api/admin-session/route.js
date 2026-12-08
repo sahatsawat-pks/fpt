@@ -193,6 +193,7 @@ export async function POST(request) {
           name: u.name || u.username,
           hasAccess: Boolean(p.access),
           isMainAdmin: Boolean(p.isMainAdmin || u.username === "admin"),
+          canVoteApplications: Boolean(p.canVoteApplications || p.isMainAdmin || u.username === "admin"),
           role,
           createdAt: u.createdAt,
           updatedAt: u.updatedAt,
@@ -236,12 +237,22 @@ export async function POST(request) {
       const rawRole = targetUser.role || (targetUser.isMainAdmin ? "main_admin" : "admin");
       const isTargetMainAdmin = rawRole === "main_admin" || Boolean(targetUser.isMainAdmin);
       const targetRole = isTargetMainAdmin ? "main_admin" : rawRole;
+      const canVoteApps = isTargetMainAdmin
+        ? true
+        : targetRole === "maintainer"
+        ? false
+        : Boolean(targetUser.canVoteApplications);
 
       if (existingIdx >= 0) {
         // Update existing user
         const existing = allUsers[existingIdx];
         const perms = { ...(existing.permissions || {}) };
-        perms[section] = { access: true, isMainAdmin: isTargetMainAdmin, role: targetRole };
+        perms[section] = {
+          access: true,
+          isMainAdmin: isTargetMainAdmin,
+          role: targetRole,
+          ...(section === "main" ? { canVoteApplications: canVoteApps } : {}),
+        };
 
         const updatedUser = {
           ...existing,
@@ -278,7 +289,12 @@ export async function POST(request) {
           passwordHash: hashPassword(targetUser.password.trim()),
           name: targetUser.name?.trim() || rawUsername,
           permissions: {
-            [section]: { access: true, isMainAdmin: isTargetMainAdmin, role: targetRole },
+            [section]: {
+              access: true,
+              isMainAdmin: isTargetMainAdmin,
+              role: targetRole,
+              ...(section === "main" ? { canVoteApplications: canVoteApps } : {}),
+            },
           },
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
@@ -437,10 +453,20 @@ export async function POST(request) {
       }
 
       const perms = { ...(existing.permissions || {}) };
+      const prevSectionPerm = perms[section] || {};
       perms[section] = {
         access: true,
         isMainAdmin,
         role,
+        ...(section === "main"
+          ? {
+              canVoteApplications: isMainAdmin
+                ? true
+                : role === "maintainer"
+                ? false
+                : Boolean(prevSectionPerm.canVoteApplications),
+            }
+          : {}),
       };
 
       allUsers[existingIdx] = {
@@ -453,6 +479,38 @@ export async function POST(request) {
       return NextResponse.json({
         success: true,
         message: `ปรับบทบาทของ ${existing.username} เป็น ${role.toUpperCase()} สำเร็จ`,
+      });
+    }
+
+    // 11. TOGGLE APPLICATION VOTE PERMISSION
+    if (action === "toggle_vote_applications") {
+      const { username: targetUsername, canVoteApplications } = body;
+      const cleanTarget = String(targetUsername || "").toLowerCase().trim();
+      const allUsers = await getAdminUsers();
+      const existingIdx = allUsers.findIndex((u) => u.username.toLowerCase() === cleanTarget);
+
+      if (existingIdx < 0) {
+        return NextResponse.json({ success: false, error: "ไม่พบบัญชีผู้ใช้นี้ในระบบ" });
+      }
+
+      const existing = allUsers[existingIdx];
+      const perms = { ...(existing.permissions || {}) };
+      const prevPerm = perms[section] || { access: true, role: "admin", isMainAdmin: false };
+      perms[section] = {
+        ...prevPerm,
+        canVoteApplications: Boolean(canVoteApplications),
+      };
+
+      allUsers[existingIdx] = {
+        ...existing,
+        permissions: perms,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await saveAdminUsers(allUsers);
+      return NextResponse.json({
+        success: true,
+        message: `${Boolean(canVoteApplications) ? "เปิด" : "ปิด"}สิทธิ์ตัดสินใจ (Vote) ใบสมัครของ ${existing.username} เรียบร้อยแล้ว`,
       });
     }
 

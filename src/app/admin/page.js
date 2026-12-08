@@ -51,6 +51,9 @@ export default function AdminPage() {
   } = useAdminSession("main");
 
   const isMaintainer = user?.role === "maintainer";
+  const canVoteApplications = Boolean(
+    user?.username === "admin" || user?.isMainAdmin || user?.permissions?.main?.canVoteApplications
+  );
 
   // Tab State: 'scoring', 'contestants', 'applications', 'poll', 'weekly', 'settings', 'users', 'history'
   const [activeTab, setActiveTab] = useState("scoring");
@@ -342,6 +345,40 @@ export default function AdminPage() {
       }
     } catch (e) {
       showToast("เกิดข้อผิดพลาดในการบันทึก", "error");
+    } finally {
+      setSavingApp(false);
+    }
+  };
+
+  const handleCastApplicationVote = async (appId, decision) => {
+    if (!token || !canVoteApplications) return;
+    setSavingApp(true);
+    try {
+      const res = await fetch("/api/applications", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: "vote",
+          id: appId,
+          decision,
+        }),
+      });
+      const json = await res.json();
+      if (json.success && Array.isArray(json.data)) {
+        setApplications(json.data);
+        if (selectedApp?.id === appId && json.updated) {
+          setSelectedApp(json.updated);
+        }
+        const label = decision === "pass" ? "✅ ผ่าน" : decision === "fail" ? "❌ ไม่ผ่าน" : "🤔 ยังไม่ตัดสินใจ";
+        showToast(`บันทึกการตัดสินใจของคุณ: ${label}`);
+      } else {
+        showToast(json.error || "ไม่สามารถโหวตได้", "error");
+      }
+    } catch (e) {
+      showToast("เกิดข้อผิดพลาดในการส่งผลโหวต", "error");
     } finally {
       setSavingApp(false);
     }
@@ -4909,6 +4946,7 @@ export default function AdminPage() {
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "#ffd700" }}>หัวข้อแฟนพันธุ์แท้</th>
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "#80d0ff" }}>Social ติดต่อ</th>
                           <th style={{ padding: "12px 14px", textAlign: "center", color: "#e9d5ff", width: "110px" }}>วันที่ส่ง</th>
+                          <th style={{ padding: "12px 14px", textAlign: "center", color: "#34d399", minWidth: "180px" }}>🗳️ ผลโหวตกรรมการ</th>
                           <th style={{ padding: "12px 14px", textAlign: "center", color: "#ffffff", width: "140px" }}>สถานะ</th>
                           <th style={{ padding: "12px 14px", textAlign: "left", color: "rgba(255,255,255,0.7)" }}>บันทึกเพิ่มเติม</th>
                           <th style={{ padding: "12px 14px", textAlign: "center", width: "100px" }}>จัดการ</th>
@@ -4956,6 +4994,52 @@ export default function AdminPage() {
                                 </div>
                               </td>
                               <td style={{ padding: "12px 14px", textAlign: "center", color: "rgba(255,255,255,0.7)", fontSize: "12px" }}>{app.date}</td>
+                              <td style={{ padding: "10px 12px", textAlign: "center" }}>
+                                {(() => {
+                                  const voteList = Object.values(app.votes || {});
+                                  const passCount = voteList.filter((v) => v.decision === "pass").length;
+                                  const failCount = voteList.filter((v) => v.decision === "fail").length;
+                                  const undCount = voteList.filter((v) => v.decision === "undecided").length;
+                                  const myDecision = user?.username ? app.votes?.[user.username]?.decision : null;
+
+                                  return (
+                                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
+                                      <div style={{ display: "flex", gap: "8px", fontSize: "12px", fontWeight: "800" }}>
+                                        <span style={{ color: "#4ade80" }}>✅ {passCount}</span>
+                                        <span style={{ color: "#f87171" }}>❌ {failCount}</span>
+                                        <span style={{ color: "#facc15" }}>🤔 {undCount}</span>
+                                      </div>
+                                      {canVoteApplications && (
+                                        <div style={{ display: "flex", gap: "4px" }}>
+                                          {[
+                                            { key: "pass", icon: "✅", label: "ผ่าน", activeBg: "rgba(34,197,94,0.3)", border: "#4ade80" },
+                                            { key: "fail", icon: "❌", label: "ไม่ผ่าน", activeBg: "rgba(239,68,68,0.3)", border: "#f87171" },
+                                            { key: "undecided", icon: "🤔", label: "ยังไม่ตัดสินใจ", activeBg: "rgba(234,179,8,0.3)", border: "#facc15" },
+                                          ].map((btn) => (
+                                            <button
+                                              key={btn.key}
+                                              type="button"
+                                              disabled={savingApp}
+                                              onClick={() => handleCastApplicationVote(app.id, btn.key)}
+                                              title={`โหวต: ${btn.label}`}
+                                              style={{
+                                                padding: "3px 7px",
+                                                borderRadius: "6px",
+                                                fontSize: "12px",
+                                                cursor: "pointer",
+                                                background: myDecision === btn.key ? btn.activeBg : "rgba(255,255,255,0.05)",
+                                                border: myDecision === btn.key ? `1.5px solid ${btn.border}` : "1px solid rgba(255,255,255,0.15)",
+                                              }}
+                                            >
+                                              {btn.icon}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+                              </td>
                               <td style={{ padding: "12px 14px", textAlign: "center" }}>
                                 <span
                                   style={{
@@ -5014,7 +5098,7 @@ export default function AdminPage() {
                           ))}
                         {applications.length === 0 && (
                           <tr>
-                            <td colSpan={8} style={{ padding: "36px", textAlign: "center", color: "rgba(255,255,255,0.5)" }}>
+                            <td colSpan={9} style={{ padding: "36px", textAlign: "center", color: "rgba(255,255,255,0.5)" }}>
                               {loadingApps ? "⏳ กำลังโหลดข้อมูลใบสมัคร..." : "ยังไม่มีใบสมัครเข้ามาในระบบ"}
                             </td>
                           </tr>
@@ -5102,6 +5186,84 @@ export default function AdminPage() {
                           <strong>• ตัวอย่างคำถามที่ออกเอง:</strong> {selectedApp.sampleQuestions || "-"}
                         </div>
                       </div>
+
+                      {/* Committee Vote Section */}
+                      {(() => {
+                        const voteList = Object.values(selectedApp.votes || {});
+                        const passCount = voteList.filter((v) => v.decision === "pass").length;
+                        const failCount = voteList.filter((v) => v.decision === "fail").length;
+                        const undCount = voteList.filter((v) => v.decision === "undecided").length;
+                        const myDecision = user?.username ? selectedApp.votes?.[user.username]?.decision : null;
+
+                        return (
+                          <div style={{ marginTop: "16px", padding: "14px", borderRadius: "12px", background: "rgba(16, 185, 129, 0.08)", border: "1px solid rgba(52, 211, 153, 0.3)" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
+                              <strong style={{ color: "#6ee7b7", fontSize: "14px" }}>🗳️ การตัดสินใจของกรรมการ (Committee Vote)</strong>
+                              <div style={{ display: "flex", gap: "12px", fontSize: "13px", fontWeight: "800" }}>
+                                <span style={{ color: "#4ade80" }}>✅ ผ่าน: {passCount}</span>
+                                <span style={{ color: "#f87171" }}>❌ ไม่ผ่าน: {failCount}</span>
+                                <span style={{ color: "#facc15" }}>🤔 ยังไม่ตัดสินใจ: {undCount}</span>
+                              </div>
+                            </div>
+
+                            {canVoteApplications ? (
+                              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
+                                {[
+                                  { key: "pass", label: "✅ ผ่าน", color: "#86efac", bg: "rgba(34, 197, 94, 0.25)", border: "#4ade80" },
+                                  { key: "fail", label: "❌ ไม่ผ่าน", color: "#fca5a5", bg: "rgba(239, 68, 68, 0.25)", border: "#f87171" },
+                                  { key: "undecided", label: "🤔 ยังไม่ตัดสินใจ", color: "#fde047", bg: "rgba(234, 179, 8, 0.25)", border: "#facc15" },
+                                ].map((btn) => (
+                                  <button
+                                    key={btn.key}
+                                    type="button"
+                                    disabled={savingApp}
+                                    onClick={() => handleCastApplicationVote(selectedApp.id, btn.key)}
+                                    style={{
+                                      flex: 1,
+                                      minWidth: "130px",
+                                      padding: "9px 14px",
+                                      borderRadius: "8px",
+                                      fontSize: "13px",
+                                      fontWeight: "800",
+                                      cursor: "pointer",
+                                      background: myDecision === btn.key ? btn.bg : "rgba(255,255,255,0.05)",
+                                      border: myDecision === btn.key ? `1.5px solid ${btn.border}` : "1px solid rgba(255,255,255,0.18)",
+                                      color: myDecision === btn.key ? btn.color : "#e2e8f0",
+                                    }}
+                                  >
+                                    {btn.label} {myDecision === btn.key ? "(ที่เลือก)" : ""}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <div style={{ fontSize: "12px", color: "#fca5a5", marginBottom: "10px" }}>
+                                🔒 เฉพาะผู้ที่มีสิทธิ์ตัดสินใจ (Vote) เท่านั้นที่สามารถกดโหวตได้ (Main Admin สามารถเพิ่มสิทธิ์ได้ที่แท็บ จัดการผู้ใช้)
+                              </div>
+                            )}
+
+                            {voteList.length > 0 && (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                                {voteList.map((v) => (
+                                  <span
+                                    key={v.username}
+                                    style={{
+                                      padding: "4px 10px",
+                                      borderRadius: "20px",
+                                      fontSize: "11.5px",
+                                      fontWeight: "700",
+                                      background: "rgba(0,0,0,0.35)",
+                                      border: "1px solid rgba(255,255,255,0.14)",
+                                      color: v.decision === "pass" ? "#86efac" : v.decision === "fail" ? "#fca5a5" : "#fde047",
+                                    }}
+                                  >
+                                    {v.decision === "pass" ? "✅" : v.decision === "fail" ? "❌" : "🤔"} {v.name || v.username}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div style={{ marginTop: "18px", paddingTop: "14px", borderTop: "1px solid rgba(255,255,255,0.12)", display: "grid", gap: "10px" }}>
                         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
