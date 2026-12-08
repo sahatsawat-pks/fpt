@@ -335,7 +335,7 @@ export default function AdminUserManagement({
               setInputUsername("");
               setInputName("");
               setInputPassword("");
-              setInputIsMainAdmin(false);
+              setInputRole("admin");
               setExistingUserFound(null);
               setModalError("");
               setShowAddModal(true);
