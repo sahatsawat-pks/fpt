@@ -238,6 +238,25 @@ export default function DiscordMarkdown({ content, style = {} }) {
       continue;
     }
 
+    // Handle Discord subtext: -# small muted text
+    if (rawLine.startsWith("-# ")) {
+      elements.push(
+        <div
+          key={`subtext-${i}`}
+          style={{
+            fontSize: "12px",
+            color: "rgba(203, 213, 225, 0.7)",
+            lineHeight: 1.45,
+            margin: "2px 0",
+            wordBreak: "break-word",
+          }}
+        >
+          {parseInline(rawLine.slice(3))}
+        </div>
+      );
+      continue;
+    }
+
     // Handle Discord headers: # H1, ## H2, ### H3
     if (rawLine.startsWith("# ")) {
       elements.push(
